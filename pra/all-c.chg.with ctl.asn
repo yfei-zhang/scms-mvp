@@ -1,0 +1,2126 @@
+--********************************************************************
+--  C-V2X Security Base Data Types 
+-- 
+--******************************************************************** 
+V2XSecBaseTypes {iso(1) identified-organization(3) ieee(111) 
+standards-association-numbered-series-standards(2) wave-stds(1609)  
+dot2(2) base(1) base-types(1) major-version-2(2)}
+
+DEFINITIONS AUTOMATIC TAGS ::= BEGIN 
+ 
+EXPORTS ALL;
+
+
+-- ------------------------------------------------------------------
+-- 
+-- Integers
+--
+-- ------------------------------------------------------------------
+
+Uint3  ::= INTEGER (0..7)                    -- (hex)                      07
+Uint8  ::= INTEGER (0..255)                  -- (hex)                      ff
+Uint16 ::= INTEGER (0..65535)                -- (hex)                   ff ff
+Uint32 ::= INTEGER (0..4294967295)           --<LONGLONG>-- --(hex) ff ff ff ff
+Uint64 ::= INTEGER (0..18446744073709551615) -- (hex) ff ff ff ff ff ff ff ff
+
+SequenceOfUint8  ::= SEQUENCE OF Uint8
+SequenceOfUint16 ::= SEQUENCE OF Uint16
+
+
+-- ------------------------------------------------------------------
+-- 
+-- OCTET STRING types
+--
+-- ------------------------------------------------------------------
+
+Opaque ::= OCTET STRING
+
+HashedId32 ::= OCTET STRING (SIZE(32))
+HashedId10 ::= OCTET STRING (SIZE(10))
+HashedId8  ::= OCTET STRING (SIZE(8))
+HashedId4  ::= OCTET STRING (SIZE(4))
+HashedId3  ::= OCTET STRING (SIZE(3))
+SequenceOfHashedId3 ::= SEQUENCE OF HashedId3
+
+
+-- ------------------------------------------------------------------
+-- 
+-- Time
+--
+-- ------------------------------------------------------------------
+
+Time32 ::= Uint32
+Time64 ::= Uint64
+
+ValidityPeriod ::= SEQUENCE  {
+    start          Time32,
+    duration       Duration
+}
+
+Duration ::= CHOICE  {
+    microseconds     Uint16,
+    milliseconds     Uint16,
+    seconds          Uint16,
+    minutes          Uint16,
+    hours            Uint16,
+    sixtyHours       Uint16,
+    years            Uint16
+} 
+
+-- ------------------------------------------------------------------
+-- 
+-- Location
+--
+-- ------------------------------------------------------------------
+
+GeographicRegion ::= CHOICE  {
+    circularRegion      CircularRegion,
+    rectangularRegion   SequenceOfRectangularRegion,
+    polygonalRegion     PolygonalRegion,
+    identifiedRegion    SequenceOfIdentifiedRegion,
+    ...
+}
+
+CircularRegion ::= SEQUENCE  {
+    center          TwoDLocation,
+    radius          Uint16
+}
+
+RectangularRegion ::= SEQUENCE  {
+    northWest       TwoDLocation,
+    southEast       TwoDLocation
+}
+
+SequenceOfRectangularRegion ::= SEQUENCE OF RectangularRegion
+
+PolygonalRegion ::= SEQUENCE SIZE(3..MAX) OF TwoDLocation
+
+TwoDLocation ::= SEQUENCE  {
+    latitude      Latitude,
+    longitude     Longitude
+}
+
+IdentifiedRegion ::= CHOICE  {
+    countryOnly           CountryOnly,
+    countryAndRegions     CountryAndRegions,
+    countryAndSubregions  CountryAndSubregions,
+    ...
+}
+
+SequenceOfIdentifiedRegion ::= SEQUENCE OF IdentifiedRegion
+
+CountryOnly ::= Uint16
+
+CountryAndRegions ::= SEQUENCE  {
+    countryOnly    CountryOnly,
+    regions        SequenceOfUint8
+}
+
+CountryAndSubregions ::= SEQUENCE  {
+    country              CountryOnly,
+    regionAndSubregions  SequenceOfRegionAndSubregions
+}
+
+RegionAndSubregions ::= SEQUENCE  {
+    region             Uint8,
+    subregions         SequenceOfUint16
+}
+
+SequenceOfRegionAndSubregions ::= SEQUENCE OF RegionAndSubregions
+
+ThreeDLocation ::= SEQUENCE  {
+    latitude        Latitude,
+    longitude       Longitude,
+    elevation       Elevation
+}
+
+Latitude ::= NinetyDegreeInt
+Longitude ::= OneEightyDegreeInt
+Elevation ::= ElevInt
+
+NinetyDegreeInt ::= INTEGER  {
+    min         (-900000000),
+    max         (900000000),
+    unknown     (900000001)
+} (-900000000..900000001)
+
+KnownLatitude ::= NinetyDegreeInt (min..max) -- Minus 90deg to +90deg in microdegree intervals
+UnknownLatitude ::= NinetyDegreeInt (unknown)
+  
+OneEightyDegreeInt ::= INTEGER  {
+    min         (-1799999999),
+    max         (1800000000),
+    unknown     (1800000001)
+} (-1799999999..1800000001)
+
+KnownLongitude ::= OneEightyDegreeInt (min..max)
+UnknownLongitude ::= OneEightyDegreeInt (unknown)
+  
+ElevInt ::= Uint16 -- Range is from -4096 to 61439 in units of one-tenth of a meter
+
+
+-- ------------------------------------------------------------------
+-- 
+-- Crypto
+--
+-- ------------------------------------------------------------------
+
+Signature ::= CHOICE  {
+    ecdsaNistP256Signature        EcdsaP256Signature,
+    ecdsaBrainpoolP256r1Signature EcdsaP256Signature,
+    ...,
+    ecdsaBrainpoolP384r1Signature EcdsaP384Signature,
+    ecdsaNistP384Signature        EcdsaP384Signature,
+    sm2Signature                  EcsigP256Signature
+}
+
+EcdsaP256Signature ::= SEQUENCE  {
+    rSig     EccP256CurvePoint,
+    sSig     OCTET STRING (SIZE (32))
+}
+
+EcsigP256Signature ::= SEQUENCE {
+    rSig OCTET STRING (SIZE (32)),
+    sSig OCTET STRING (SIZE (32))
+}
+
+EcdsaP384Signature ::= SEQUENCE  {
+    rSig     EccP384CurvePoint,
+    sSig     OCTET STRING (SIZE (48))
+}
+
+EccP256CurvePoint ::= CHOICE  {
+    x-only           OCTET STRING (SIZE (32)),
+    fill             NULL,  -- consistency with 1363 / X9.62
+    compressed-y-0   OCTET STRING (SIZE (32)),
+    compressed-y-1   OCTET STRING (SIZE (32)),
+    uncompressed     SEQUENCE  {
+        x OCTET STRING (SIZE (32)),
+        y OCTET STRING (SIZE (32))
+    }
+}
+
+EccP384CurvePoint::= CHOICE  {
+  x-only          OCTET STRING (SIZE (48)),
+  fill            NULL, -- consistency w 1363 / X9.62
+  compressed-y-0  OCTET STRING (SIZE (48)),
+  compressed-y-1  OCTET STRING (SIZE (48)),
+  uncompressed    SEQUENCE  {
+      x OCTET STRING (SIZE (48)),
+      y OCTET STRING (SIZE (48))
+  }
+}
+
+SymmAlgorithm ::= ENUMERATED  { 
+    aes128Ccm,
+    ...,
+    sm4Ccm
+}
+
+HashAlgorithm ::= ENUMERATED  { 
+    sha256,
+    ...,
+    sha384,
+    sm3
+}
+
+EciesP256EncryptedKey ::= SEQUENCE  {
+    v               EccP256CurvePoint,
+    c               OCTET STRING (SIZE (16)),
+    t               OCTET STRING (SIZE (16))
+}
+
+EcencP256EncryptedKey ::= SEQUENCE  {
+    v               EccP256CurvePoint,
+    t               OCTET STRING (SIZE (32)),
+    c               OCTET STRING (SIZE (16))
+}
+
+EncryptionKey ::= CHOICE  {
+    public               PublicEncryptionKey,
+    symmetric            SymmetricEncryptionKey 
+}
+
+PublicEncryptionKey ::= SEQUENCE  { 
+    supportedSymmAlg      SymmAlgorithm,
+    publicKey             BasePublicEncryptionKey
+}
+
+BasePublicEncryptionKey ::= CHOICE  { 
+    eciesNistP256             EccP256CurvePoint,
+    eciesBrainpoolP256r1      EccP256CurvePoint,
+    ...,
+    ecencSm2                  EccP256CurvePoint
+}
+
+PublicVerificationKey ::= CHOICE  { 
+    ecdsaNistP256             EccP256CurvePoint,
+    ecdsaBrainpoolP256r1      EccP256CurvePoint,
+    ...,
+    ecdsaBrainpoolP384r1      EccP384CurvePoint,
+    ecdsaNistP384             EccP384CurvePoint,
+    ecsigSm2                  EccP256CurvePoint
+}
+
+SymmetricEncryptionKey ::= CHOICE  {
+    aes128Ccm     OCTET STRING(SIZE(16)),
+    ...,
+    sm4Ccm        OCTET STRING(SIZE(16))
+}
+
+
+-- ------------------------------------------------------------------
+-- 
+-- AID / ITS-AID
+--
+-- ------------------------------------------------------------------
+
+AidSsp ::= SEQUENCE  {
+    aid    Aid,
+    ssp    ServiceSpecificPermissions OPTIONAL
+}
+
+SequenceOfAidSsp ::= SEQUENCE OF AidSsp
+
+Aid ::= INTEGER (0..MAX)
+
+SequenceOfAid ::= SEQUENCE OF Aid
+
+ServiceSpecificPermissions ::= CHOICE  {
+    opaque              OCTET STRING (SIZE(0..MAX)),
+    ...,
+    bitmapSsp           BitmapSsp
+}
+
+BitmapSsp ::= OCTET STRING (SIZE(0..31))
+
+SspValue ::= OCTET STRING (SIZE(0..31))
+
+SspBitmask ::= OCTET STRING (SIZE(0..31))
+
+AidSspRange ::= SEQUENCE  {
+    aid                Aid,
+    sspRange           SspRange OPTIONAL
+}
+
+SequenceOfAidSspRange ::= SEQUENCE OF AidSspRange
+
+SspRange ::= CHOICE  {
+    opaque              SequenceOfOctetString,
+    all                 NULL,
+    ... ,
+    bitmapSspRange      BitmapSspRange
+}
+   
+BitmapSspRange ::= SEQUENCE  {
+    sspValue            OCTET STRING (SIZE(1..32)),
+    sspBitmask          OCTET STRING (SIZE(1..32))
+}
+
+SequenceOfOctetString ::= SEQUENCE (SIZE (0..MAX)) OF 
+    OCTET STRING (SIZE(0..MAX))
+
+
+-- ------------------------------------------------------------------
+-- 
+-- Goes in certs
+--
+-- ------------------------------------------------------------------
+
+SubjectAssurance ::= OCTET STRING (SIZE(1))
+
+CrlSeries ::= Uint16
+  
+
+-- ------------------------------------------------------------------
+-- 
+-- Pseudonym Linkage
+--
+-- ------------------------------------------------------------------
+
+IValue ::= Uint16
+Hostname ::= UTF8String (SIZE(0..255))
+LinkageValue ::= OCTET STRING (SIZE(9))
+GroupLinkageValue ::= SEQUENCE  {
+    jValue  OCTET STRING (SIZE(4)),
+    value   OCTET STRING (SIZE(9))
+}
+  
+LaId ::= OCTET STRING (SIZE(2)) 
+LinkageSeed ::= OCTET STRING (SIZE(16))
+
+
+
+-- ------------------------------------------------------------------
+-- 
+-- SEC base types
+--
+-- ------------------------------------------------------------------
+
+
+-----------------------
+-- Country Code -------
+------------------------
+
+China ::= CountryOnly (156)
+
+USA ::= CountryOnly (840)
+
+
+-----------------------
+-- Certificate Validity Duration -----
+--------------------------
+
+CraCertExpiration ::= Duration (WITH COMPONENTS {hours(35208)}) -- 4 years + 1 week = 35,208 hours
+
+LaCertExpiration ::= Duration (WITH COMPONENTS {hours(26448)}) -- 3 years + 1 week = 26,448 hours
+
+MaCertExpiration ::= Duration (WITH COMPONENTS {hours(35208)}) -- 4 years + 1 week = 35,208 hours
+
+PcaCertExpiration ::= Duration (WITH COMPONENTS {years(4)})
+
+ObuPseudonymCertExpiration ::= Duration (WITH COMPONENTS {hours(169)}) -- 1 week + 1 hour = 169 hours
+
+RaCertExpiration ::= Duration (WITH COMPONENTS {hours(26448)}) -- 3 years + 1 week = 26,448 hours
+
+RootCaCertExpiration ::= Duration (WITH COMPONENTS {years(15)})
+
+IcaCertExpiration ::= Duration (WITH COMPONENTS {years(13)})
+
+
+-----------------------
+-- Aid -------------
+------------------
+
+NormalVehicleStatusBsmAid ::= Aid (111)
+
+NormalVehicleEventNotificationBsmAid ::= Aid (112)
+
+EmergencyVehicleStatusBsmAid ::= Aid (113)
+
+EmergencyVehicleEventNotificationBsmAid ::= Aid (114)
+
+MisbehaviorReportingAid ::= Aid (3629)
+
+
+--------------------------- CRL Series ---------------------------------
+
+RootCaCrlSeries ::= CrlSeries (0)
+
+ObuPseudonymCrlSeries ::= CrlSeries (1)
+
+ScmsComponentCrlSeries ::= CrlSeries (2)
+ 
+ScmsSpclComponentCrlSeries ::= CrlSeries (256)
+
+EeNonPseudonymCrlSeries ::= CrlSeries (3)
+
+EeEnrollmentCrlSeries ::= CrlSeries (4)
+
+
+--------------------------SCMS SSP--------------------------------------
+
+ScmsSsp ::= CHOICE {
+    root     RootCaSsp,
+    ma       MaSsp,
+    pg       PgSsp,
+    ica      IcaSsp,
+    eca      EcaSsp,
+    cra      CraSsp,
+    dcm      DcmSsp,
+    aca      AcaSsp,
+    la       LaSsp,
+    ra       RaSsp,
+    ee       EeSsp,
+    ...
+}
+
+RootCaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+MaSsp ::= SEQUENCE {
+    version        Uint8 (1),
+    relevantAids  SequenceOfAid,
+    ...
+}
+
+PgSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+IcaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+EcaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+AcaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+DcmSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+LaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    laId     Uint16,
+    ...
+}
+
+RaSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+EeSsp ::= SEQUENCE {
+    version  Uint8 (1),
+    ...
+}
+
+CraSsp ::= SEQUENCE {
+   version Uint8(1),
+   ...
+}
+
+-- 
+--********************************************************************* 
+-- 
+--  Structures for describing secured data BEGIN 
+-- 
+--*********************************************************************  
+
+-- this structure belongs later in the file but putting it here avoids
+-- compiler errors with certain tools
+SignedDataPayload ::= SEQUENCE  { 
+    data              V2XSecData OPTIONAL,
+    extDataHash       HashedData OPTIONAL,
+    ...
+}
+    (WITH COMPONENTS {..., data PRESENT} |
+     WITH COMPONENTS {..., extDataHash PRESENT})
+
+V2XSecData ::= SEQUENCE  {
+    protocolVersion    Uint8(3),
+    content            V2XSecContent
+}
+
+V2XSecContent ::=  CHOICE  { 
+    unsecuredData            Opaque, 
+    signedData               SignedData,
+    encryptedData            EncryptedData,
+    signedCertificateRequest Opaque,
+    ...
+}
+
+SignedData ::= SEQUENCE  {
+    hashId          HashAlgorithm,
+    tbsData         ToBeSignedData,
+    signer          SignerIdentifier,
+    signature       Signature
+}
+
+SignerIdentifier ::= CHOICE  { 
+    digest          HashedId8,
+    certificate     SequenceOfCertificate,
+    self            NULL,
+    ...,
+    x509            OCTET STRING
+}
+
+ToBeSignedData ::= SEQUENCE  { 
+    payload         SignedDataPayload,
+    headerInfo      HeaderInfo
+}
+
+HashedData::= CHOICE  { 
+    sha256HashedData  OCTET STRING (SIZE(32)),
+    ...,
+    sha384HashedData  OCTET STRING (SIZE(48)),
+    sm3HashedData     OCTET STRING (SIZE(32))
+}
+
+HeaderInfo ::= SEQUENCE  { 
+    aid                    Aid,
+    generationTime         Time64 OPTIONAL,
+    expiryTime             Time64  OPTIONAL,
+    generationLocation     ThreeDLocation OPTIONAL,
+    p2pcdLearningRequest   HashedId3 OPTIONAL,
+    missingCrlIdentifier   MissingCrlIdentifier OPTIONAL,
+    encryptionKey          EncryptionKey OPTIONAL,
+    ...,
+    inlineP2pcdRequest     SequenceOfHashedId3 OPTIONAL,
+    requestedCertificate   Certificate OPTIONAL,
+    pduFunctionalType      PduFunctionalType OPTIONAL
+}
+
+MissingCrlIdentifier ::= SEQUENCE  {
+    cracaId         HashedId3,
+    crlSeries       CrlSeries,
+    ...
+}
+
+PduFunctionalType ::= INTEGER (0..255)
+  tlsHandshake           PduFunctionalType ::= 1
+  iso21177ExtendedAuth   PduFunctionalType ::= 2
+
+
+Countersignature ::= V2XSecData (WITH COMPONENTS {...,
+  content (WITH COMPONENTS {..., 
+    signedData  (WITH COMPONENTS {..., 
+      tbsData (WITH COMPONENTS {..., 
+        payload (WITH COMPONENTS {..., 
+          data ABSENT,
+          extDataHash PRESENT
+        }),
+        headerInfo(WITH COMPONENTS {..., 
+          generationTime PRESENT,
+          expiryTime ABSENT,
+          generationLocation ABSENT,
+          p2pcdLearningRequest ABSENT,
+          missingCrlIdentifier ABSENT,
+          encryptionKey ABSENT
+        })
+      })
+    })
+  })
+})
+
+
+--********************************************************************** 
+-- 
+--  Structures for describing encrypted data
+-- 
+--**********************************************************************  
+
+EncryptedData ::= SEQUENCE  {
+    recipients     SequenceOfRecipientInfo,
+    ciphertext     SymmetricCiphertext
+}
+
+RecipientInfo ::= CHOICE  {
+    pskRecipInfo        PreSharedKeyRecipientInfo,
+    symmRecipInfo       SymmRecipientInfo,
+    certRecipInfo       PKRecipientInfo, 
+    signedDataRecipInfo PKRecipientInfo, 
+    rekRecipInfo        PKRecipientInfo 
+}
+
+SequenceOfRecipientInfo ::= SEQUENCE OF RecipientInfo
+       
+PreSharedKeyRecipientInfo ::= HashedId8
+
+SymmRecipientInfo ::= SEQUENCE  { 
+    recipientId        HashedId8, 
+    encKey             SymmetricCiphertext
+}
+
+PKRecipientInfo ::= SEQUENCE  { 
+    recipientId        HashedId8, 
+    encKey             EncryptedDataEncryptionKey
+}
+
+EncryptedDataEncryptionKey ::= CHOICE  { 
+    eciesNistP256          EciesP256EncryptedKey,
+    eciesBrainpoolP256r1   EciesP256EncryptedKey,
+    ...,
+    ecencSm2               EcencP256EncryptedKey
+}
+
+SymmetricCiphertext ::= CHOICE  {
+    aes128ccm           One28BitCcmCiphertext,
+    ...,
+    sm4Ccm              One28BitCcmCiphertext
+}
+
+One28BitCcmCiphertext ::= SEQUENCE  {
+    nonce           OCTET STRING (SIZE (12)),
+    ccmCiphertext   Opaque 
+}
+
+
+--********************************************************************** 
+-- 
+--  Certificates and other security management data structures
+-- 
+--********************************************************************** 
+
+-- Certificates is explicit (type = explicit,
+-- toBeSigned includes verification key, signature present) or Reserved （Reserved for impilict cert）.
+
+Certificate ::= CertificateBase (ExplicitCertificate | Reserved)
+
+SequenceOfCertificate ::= SEQUENCE OF Certificate
+
+CertificateBase ::= SEQUENCE  {
+    version                 Uint8(3),
+    type                    CertificateType,
+    issuer                  IssuerIdentifier,
+    toBeSigned              ToBeSignedCertificate,
+    signature               Signature OPTIONAL
+}
+  
+CertificateType  ::= ENUMERATED  {
+    explicit,
+    reserved,
+    ...
+}
+
+ExplicitCertificate ::= CertificateBase (WITH COMPONENTS {...,
+    type(explicit),
+    toBeSigned(WITH COMPONENTS {..., 
+        verifyKeyIndicator(WITH COMPONENTS {verificationKey})
+    }), 
+    signature PRESENT
+})
+
+Reserved ::= CertificateBase (WITH COMPONENTS {...,
+    type(reserved),
+    toBeSigned(WITH COMPONENTS {..., 
+      verifyKeyIndicator(WITH COMPONENTS {reconstructionValue})
+    }), 
+    signature ABSENT
+})
+
+IssuerIdentifier ::= CHOICE  { 
+    sha256AndDigest         HashedId8,
+    self                    HashAlgorithm,
+    ...,
+    sha384AndDigest         HashedId8,
+    sm3AndDigest            HashedId8
+}
+
+ToBeSignedCertificate ::= SEQUENCE  { 
+    id                     CertificateId,
+    cracaId                HashedId3,
+    crlSeries              CrlSeries,
+    validityPeriod         ValidityPeriod,
+    region                 GeographicRegion OPTIONAL,
+    assuranceLevel         SubjectAssurance OPTIONAL,
+    appPermissions         SequenceOfAidSsp OPTIONAL,
+    certIssuePermissions   SequenceOfAidGroupPermissions OPTIONAL,
+    certRequestPermissions SequenceOfAidGroupPermissions OPTIONAL, 
+    canRequestRollover     NULL OPTIONAL,
+    encryptionKey          PublicEncryptionKey OPTIONAL,
+    verifyKeyIndicator     VerificationKeyIndicator,
+    ...
+}
+(WITH COMPONENTS { ..., appPermissions PRESENT} |
+ WITH COMPONENTS { ..., certIssuePermissions PRESENT} |
+ WITH COMPONENTS { ..., certRequestPermissions PRESENT})
+
+CertificateId ::= CHOICE  {
+    linkageData             LinkageData,
+    name                    Hostname,
+    binaryId                OCTET STRING(SIZE(1..64)),
+    none                    NULL,
+    ...
+}
+
+LinkageData ::= SEQUENCE  {
+    iCert                 IValue,
+    linkage-value         LinkageValue, 
+    group-linkage-value   GroupLinkageValue OPTIONAL
+}
+         
+EndEntityType ::= BIT STRING {app (0), enroll (1) } (SIZE (8)) (ALL EXCEPT {})
+
+AidGroupPermissions ::= SEQUENCE  {
+    subjectPermissions SubjectPermissions,
+    minChainLength     INTEGER DEFAULT 1,
+    chainLengthRange   INTEGER DEFAULT 0, 
+    eeType             EndEntityType DEFAULT {app}
+}
+
+SequenceOfAidGroupPermissions ::= SEQUENCE OF AidGroupPermissions
+
+SubjectPermissions ::= CHOICE  {
+    explicit        SequenceOfAidSspRange,
+    all             NULL,
+    ...
+}
+
+VerificationKeyIndicator ::= CHOICE  {
+    verificationKey         PublicVerificationKey,
+    reconstructionValue     EccP256CurvePoint,
+    ...
+}
+
+
+-- 
+--********************************************************************* 
+-- 
+--  Structures for describing secured data END
+-- 
+--*********************************************************************  
+
+
+
+
+--********************************************************************** 
+-- 
+--  CRL 
+-- 
+--********************************************************************** 
+
+--
+--
+--  SecuredCrl
+--
+--
+
+CrlAid ::= Aid(3628)
+
+SecuredCrl ::= V2XSecData (WITH COMPONENTS {..., 
+  content (WITH COMPONENTS {
+    signedData  (WITH COMPONENTS {..., 
+      tbsData (WITH COMPONENTS {
+        payload (WITH COMPONENTS {..., 
+          data (WITH COMPONENTS {...,
+             content (WITH COMPONENTS {
+                unsecuredData (CONTAINING CrlContents)
+            })
+          })
+        }),
+        headerInfo (WITH COMPONENTS {..., 
+          aid (CrlAid),
+          generationTime ABSENT,
+          expiryTime ABSENT,
+          generationLocation ABSENT,
+          p2pcdLearningRequest ABSENT,
+          missingCrlIdentifier ABSENT,
+          encryptionKey ABSENT
+        })
+      })
+    })
+  })
+})
+
+
+--
+--
+--  CRL contents
+--
+--
+
+CrlContents ::= SEQUENCE  {
+    version            Uint8 (1),
+    crlSeries          CrlSeries,
+    crlCraca           HashedId8,
+    issueDate          Time32,   
+    nextCrl            Time32,  
+    priorityInfo       CrlPriorityInfo,
+    typeSpecific       CHOICE  {
+      fullHashCrl          ToBeSignedHashIdCrl,            
+      deltaHashCrl         ToBeSignedHashIdCrl,            
+      fullLinkedCrl        ToBeSignedLinkageValueCrl,
+      deltaLinkedCrl       ToBeSignedLinkageValueCrl,
+      ...
+    }
+}    
+
+CrlPriorityInfo ::= SEQUENCE  {  
+    priority          Uint8 OPTIONAL,
+    ...
+}
+
+ToBeSignedHashIdCrl ::= SEQUENCE  {  
+    crlSerial         Uint32,
+    entries           SequenceOfHashBasedRevocationInfo,
+    ...
+}
+
+HashBasedRevocationInfo ::= SEQUENCE  {
+    id         HashedId10,
+    expiry     Time32,
+	...
+}
+
+SequenceOfHashBasedRevocationInfo ::= 
+    SEQUENCE OF HashBasedRevocationInfo
+
+ToBeSignedLinkageValueCrl ::= SEQUENCE  {  
+    iRev               IValue,
+    indexWithinI       Uint8,
+    individual         SequenceOfJMaxGroup OPTIONAL,
+    groups             SequenceOfGroupCrlEntry OPTIONAL,
+    ...,
+    groupsSingleSeed   SequenceOfGroupSingleSeedCrlEntry OPTIONAL
+}  
+(WITH COMPONENTS {..., individual PRESENT} |
+ WITH COMPONENTS {..., groups PRESENT})
+
+JMaxGroup ::= SEQUENCE  {
+    jmax              Uint8,
+    contents          SequenceOfLAGroup,
+	...
+}
+
+SequenceOfJMaxGroup ::= SEQUENCE OF JMaxGroup
+
+LAGroup ::= SEQUENCE  {
+    la1Id           LaId,
+    la2Id           LaId,
+    contents        SequenceOfIMaxGroup,
+    ... 
+}
+
+SequenceOfLAGroup ::= SEQUENCE OF LAGroup
+
+IMaxGroup ::= SEQUENCE {
+    iMax              Uint16,
+    contents          SequenceOfIndividualRevocation,
+    ...,
+    singleSeeds       SequenceOfLinkageSeed
+}
+
+SequenceOfIMaxGroup ::= SEQUENCE OF IMaxGroup
+
+IndividualRevocation ::= SEQUENCE  { 
+    linkageSeed1    LinkageSeed,
+    linkageSeed2    LinkageSeed,
+    ...
+}
+
+SequenceOfIndividualRevocation ::= SEQUENCE OF IndividualRevocation
+
+SequenceOfLinkageSeed ::= SEQUENCE OF LinkageSeed
+
+GroupCrlEntry ::= SEQUENCE  {
+    iMax             Uint16,
+    la1Id            LaId,
+    linkageSeed1     LinkageSeed,
+    la2Id            LaId,
+    linkageSeed2     LinkageSeed,
+	...
+}
+
+SequenceOfGroupCrlEntry ::= SEQUENCE OF GroupCrlEntry
+
+GroupSingleSeedCrlEntry ::= SEQUENCE  {
+    iMax             Uint16,
+    laId             LaId,
+    linkageSeed      LinkageSeed
+}
+
+SequenceOfGroupSingleSeedCrlEntry ::= SEQUENCE OF GroupSingleSeedCrlEntry
+
+
+--
+--
+--  CRL SSP
+--
+--
+
+CrlSsp::= SEQUENCE  {
+    version         Uint8(1),
+    associatedCraca CracaType,
+    crls            PermissibleCrls,
+    ...
+}
+
+CracaType ::= ENUMERATED {isCraca, issuerIsCraca}
+      
+PermissibleCrls ::= SEQUENCE OF CrlSeries
+
+
+--********************************************************************** 
+-- 
+--  SCMS PDU
+-- 
+--********************************************************************** 
+
+-- ------------------------------------------------------------------
+-- 
+-- SCMS PDUs
+--
+-- ------------------------------------------------------------------
+
+ScmsPdu ::= SEQUENCE {
+    version  Uint8 (1),
+    content  CHOICE {
+      aca-ee  AcaEeInterfacePdu,
+      aca-la  AcaLaInterfacePdu,
+      aca-ma  AcaMaInterfacePdu,
+      aca-ra  AcaRaInterfacePdu,
+      cert    CertManagementPdu,
+      eca-ee  EcaEeInterfacePdu,
+      ee-ma   EeMaInterfacePdu,
+      ee-ra   EeRaInterfacePdu,
+      la-ma   LaMaInterfacePdu,
+      la-ra   LaRaInterfacePdu,
+      ma-ra   MaRaInterfacePdu,
+      ...
+    }
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Aca-Ee Logical Interface
+--
+-- ------------------------------------------------------------------
+AcaEeInterfacePdu::= CHOICE {
+    acaEeCertResponse  AcaEeCertResponse,
+    ...
+}
+
+AcaEeCertResponse ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    certificate     Certificate,
+    privateKeyInfo  OCTET STRING (SIZE (32)) OPTIONAL,
+    ...
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Aca-La Interface
+--
+-- ------------------------------------------------------------------
+AcaLaInterfacePdu ::= NULL
+
+-- ------------------------------------------------------------------
+-- 
+-- Aca-Ma Interface
+--
+-- ------------------------------------------------------------------
+AcaMaInterfacePdu ::= NULL
+
+-- ------------------------------------------------------------------
+-- 
+-- Aca-Ra Interface
+--
+-- ------------------------------------------------------------------
+AcaRaInterfacePdu ::= CHOICE {
+    raAcaCertRequest   RaAcaCertRequest,
+    acaRaCertResponse  AcaRaCertResponse,
+    ...,
+	  raAcaBatchCertRequest   SEQUENCE SIZE(0..MAX) OF RaAcaCertRequest,
+    acaRaBatchCertResponse  SEQUENCE SIZE(0..MAX) OF AcaRaCertResponse
+}
+RaAcaCertRequest ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    flags           RaAcaCertRequestFlags,
+    linkageInfo     EncryptedIndividualLV OPTIONAL,
+    certEncKey      PublicEncryptionKey OPTIONAL,
+    tbsCert         ToBeSignedCertificate (WITH COMPONENTS { 
+      ...,
+      cracaId ('000000'H),
+      crlSeries (0),
+      appPermissions PRESENT,
+      certIssuePermissions ABSENT,
+      certRequestPermissions ABSENT 
+    }),
+    ...
+}
+
+RaAcaCertRequestFlags ::= 
+    BIT STRING {butterflyExplicit (0), useCubk (1)} (SIZE (8))
+
+AcaRaCertResponse ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    requestHash     HashedId8,
+    acaResponse     AcaResponse,
+    ...
+}
+
+AcaResponse ::= CHOICE {
+    plain    AcaEeCertResponsePlainSpdu,
+    private  AcaEeCertResponsePrivateSpdu,
+    cubk     AcaEeCertResponseCubkSpdu,
+    ...
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Cert Management Interface
+--
+-- ------------------------------------------------------------------
+CertManagementPdu ::= CHOICE {
+    compositeCrl        CompositeCrl,
+    certificateChain    CertificateChain,
+    ...
+}
+
+CompositeCrl ::= SEQUENCE {
+    crl      SEQUENCE SIZE(0..MAX) OF SecuredCrl,
+    ...
+}
+
+CertificateChain ::= SEQUENCE {
+    others     SEQUENCE SIZE(0..MAX) OF Certificate,
+    ...
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Eca-Ee Interface
+--
+-- ------------------------------------------------------------------
+EcaEeInterfacePdu::= CHOICE {
+    eeEcaCertRequest   EeEcaCertRequest,
+    ecaEeCertResponse  EcaEeCertResponse,
+    ...
+}
+
+EeEcaCertRequest ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    type            CertificateType,
+    tbsCert         ToBeSignedCertificate (WITH COMPONENTS {
+      ...,
+      id (WITH COMPONENTS {
+        ..., 
+        linkageData ABSENT
+      }),
+      cracaId ('000000'H),
+      crlSeries (0),
+      appPermissions ABSENT,
+      certIssuePermissions ABSENT,
+      certRequestPermissions PRESENT,
+      verifyKeyIndicator (WITH COMPONENTS {
+        verificationKey
+      })
+    }),
+    canonicalId     IA5String OPTIONAL,
+    ...
+}
+
+EcaEeCertResponse ::= SEQUENCE {
+    version         Uint8 (1),
+    requestHash     HashedId8,
+    ecaCertChain    SequenceOfCertificate,
+    certificate     Certificate,
+    privateKeyInfo  OCTET STRING (SIZE(32)) OPTIONAL,
+    ...
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Ee-Ma Interface
+--
+-- ------------------------------------------------------------------
+EeMaInterfacePdu ::= NULL
+
+-- ------------------------------------------------------------------
+-- 
+-- Ee-Ra Interface
+--
+-- ------------------------------------------------------------------
+EeRaInterfacePdu ::= CHOICE {
+    eeRaCertRequest                     EeRaCertRequest,
+	raEeCertAck                         RaEeCertAck,
+    raEeCertInfo                        RaEeCertInfo,
+    eeRaDownloadRequest                 EeRaDownloadRequest,
+    eeRaSuccessorEnrollmentCertRequest  EeEcaCertRequestSpdu,
+    ...
+}
+
+EeRaCertRequest ::= SEQUENCE {
+    version           Uint8 (1),
+    generationTime    Time32,
+    type              CertificateType,
+    tbsCert           ToBeSignedCertificate (WITH COMPONENTS { 
+      ...,
+      cracaId ('000000'H),
+      crlSeries (0),
+      appPermissions PRESENT,
+      certIssuePermissions ABSENT,
+      certRequestPermissions ABSENT,
+      verifyKeyIndicator (WITH COMPONENTS {
+        verificationKey
+      })
+    }),
+    additionalParams  AdditionalParams OPTIONAL,
+    ...,
+    aaaAuthorizationInfoList SequenceOfAaaAuthorizationInfo OPTIONAL
+}
+
+AdditionalParams ::= CHOICE {
+    original        ButterflyParamsOriginal,
+    unified         ButterflyExpansion,  
+    compactUnified  ButterflyExpansion,
+    encryptionKey   PublicEncryptionKey,
+    ...
+}
+
+ButterflyParamsOriginal ::= SEQUENCE {
+    signingExpansion     ButterflyExpansion,
+    encryptionKey        PublicEncryptionKey,
+    encryptionExpansion  ButterflyExpansion
+}
+
+ButterflyExpansion ::= CHOICE {
+    aes128      OCTET STRING (SIZE(16)),
+    ...,
+    sm4         OCTET STRING(SIZE(16))
+}
+
+RaEeCertInfo ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    currentI        IValue,
+    requestHash     HashedId8,
+    nextDlTime      Time32,
+    ...
+}
+
+EeRaDownloadRequest ::= SEQUENCE {
+    generationTime  Time32,
+    filename        UTF8String (SIZE (0..255)),
+    ...
+}
+
+RaEeCertAck ::= SEQUENCE {
+    version         Uint8 (1),
+    generationTime  Time32,
+    requestHash     HashedId8,
+    nextDlTime      Time32,
+    ...
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- La-Ma Interface
+--
+-- ------------------------------------------------------------------
+LaMaInterfacePdu ::= CHOICE{
+    maLaLinkageSeedRequest  MaLaLinkageSeedRequest,
+    laMaLinkageSeedResponse LaMaLinkageSeedResponse,
+    ...
+}
+
+MaLaLinkageSeedRequest ::= SEQUENCE{
+    maId                OCTET STRING (SIZE(0..255)),
+    individualLVs       SEQUENCE (SIZE(0..MAX)) OF IndividualLV,
+    groupLVs            SEQUENCE (SIZE(0..MAX)) OF GroupLV
+}
+
+IndividualLV ::= SEQUENCE {
+    iValue     IValue,
+    lv         LinkageValue
+}
+
+GroupLV::= SEQUENCE {
+    iValue     IValue,
+    j          Uint32,
+    lv         LinkageValue 
+}
+
+LaMaLinkageSeedResponse ::= SEQUENCE{
+    requestHash            HashedId8,
+    laId                   LaId,
+    individualLSInfos      SEQUENCE(SIZE(0..MAX)) OF IndividualLSInfo,
+    groupLSInfos           SEQUENCE(SIZE(0..MAX)) OF GroupLSInfo
+}
+
+IndividualLSInfo ::= SEQUENCE {
+      i    IValue,
+      lv   LinkageValue,
+      ls   LinkageSeed
+}
+
+GroupLSInfo ::= SEQUENCE {
+      i     IValue, 
+      j     Uint32,
+      lv    LinkageValue,
+      ls    LinkageSeed 
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- La-Ra Interface
+--
+-- ------------------------------------------------------------------
+LaRaInterfacePdu ::= CHOICE {
+    praLaLinkageValueRequest  PraLaLinkageValueRequest,
+    laPraLinkageValueResponse LaPraLinkageValueResponse,
+    ...
+}
+
+PraLaLinkageValueRequest ::= CHOICE {
+   individualLVRequest  PraLaIndividualLinkageValueRequest,
+   groupLVRequest       PraLaGroupLinkageValueRequest
+}
+
+PraLaIndividualLinkageValueRequest ::= SEQUENCE {
+    header              PraLaRequestHeader,
+    jMax                Uint8,
+    numberOfFreshInd    Uint32 OPTIONAL,
+    continuationsInd    SEQUENCE OF LinkageChainId OPTIONAL
+}
+
+LinkageChainId ::= EncryptedData (WITH COMPONENTS {
+    recipients (SIZE (1) INTERSECTION (WITH COMPONENT (
+        RecipientInfo (WITH COMPONENTS {
+            certRecipInfo
+    })))),
+    ciphertext
+  }  
+)
+
+PraLaGroupLinkageValueRequest ::= SEQUENCE {
+    header              PraLaRequestHeader,
+    jMax                Uint32,
+    groupIdentifier     OCTET STRING (SIZE(4)) 
+}
+
+PraLaRequestHeader ::= SEQUENCE {
+    iMin               Uint16,
+    iMax               Uint16,
+    praId              Hostname,
+    pcaId              Hostname
+}
+
+LaPraLinkageValueResponse ::= SEQUENCE {
+    iMin                 Uint16,
+    iMax                 Uint16,
+    individualLVs        SEQUENCE (SIZE (0..MAX)) OF IndividualLVResponseLinkageChain,
+    groupLVs             SEQUENCE (SIZE (0..MAX)) OF GroupLVResponseLinkageChain
+}
+
+IndividualLVResponseLinkageChain ::= SEQUENCE {
+    jMax                Uint8,
+    values              SEQUENCE OF 
+                            SEQUENCE OF EncryptedIndividualLV,
+    linkageChainId      LinkageChainId
+}
+
+GroupLVResponseLinkageChain ::= SEQUENCE {
+    jMax                Uint32,
+    values              SEQUENCE OF 
+                            SEQUENCE OF EncryptedGroupLV,         
+    groupIdentifier     OCTET STRING (SIZE(4))
+}
+
+EncryptedIndividualLV ::= SEQUENCE {
+    version         Uint8(1),
+    laId            LaId,            
+    enc-lv          EncryptedData (WITH COMPONENTS {
+      recipients (SIZE (1) INTERSECTION (WITH COMPONENT (           
+        RecipientInfo (WITH COMPONENTS {        
+            certRecipInfo 
+      })))),
+    ciphertext
+    })
+}
+
+EncryptedGroupLV ::= SEQUENCE {
+    version         Uint8(1),
+    laId            LaId,                                
+    enc-lv          EncryptedData (WITH COMPONENTS {
+      recipients (SIZE (1) INTERSECTION (WITH COMPONENT (           
+        RecipientInfo (WITH COMPONENTS {        
+            certRecipInfo     
+      })))),
+    ciphertext
+    })
+}
+
+-- ------------------------------------------------------------------
+-- 
+-- Ma-Ra Interface
+--
+-- ------------------------------------------------------------------
+MaRaInterfacePdu ::= NULL
+
+AaaAuthorizationInfo ::= SEQUENCE {
+    aaaAuthorizationInfo    Opaque,
+    aaaUrl                  UTF8String (SIZE (0..511)) OPTIONAL
+}
+
+SequenceOfAaaAuthorizationInfo ::= SEQUENCE OF AaaAuthorizationInfo
+
+
+-- ******************************************************************
+-- 
+-- SCMS SPDUs
+--
+-- ******************************************************************
+AcaEeCertResponseCubkSpdu ::= V2XSecData-Encrypted {
+    ScmsPdu-Scoped {
+      AcaEeInterfacePdu (WITH COMPONENTS {
+        acaEeCertResponse
+      })
+    }
+}
+
+AcaEeCertResponsePlainSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      AcaEeInterfacePdu (WITH COMPONENTS {
+        acaEeCertResponse
+      })
+    }
+}
+
+AcaEeCertResponsePrivateSpdu ::= V2XSecData-EncryptedSigned {
+    ScmsPdu-Scoped {
+      AcaEeInterfacePdu (WITH COMPONENTS {
+        acaEeCertResponse
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+AcaRaCertResponseSpdu ::= V2XSecData-Signed {
+    ScmsPdu-Scoped {
+      AcaRaInterfacePdu (WITH COMPONENTS {
+        acaRaCertResponse
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+CertificateChainSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      CertManagementPdu (WITH COMPONENTS {
+        certificateChain
+      })
+    }
+}
+
+CompositeCrlSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      CertManagementPdu (WITH COMPONENTS {
+        compositeCrl
+      })
+    }
+}
+
+EcaEeCertResponseSpdu ::= V2XSecData-Signed {
+    ScmsPdu-Scoped {
+      EcaEeInterfacePdu (WITH COMPONENTS {
+        ecaEeCertResponse
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+EeEcaCertRequestSpdu ::= V2XSecData-SignedCertRequest {
+    ScmsPdu-Scoped {
+      EcaEeInterfacePdu (WITH COMPONENTS {
+        eeEcaCertRequest
+      })
+    }, 
+    SignerSelf
+}
+
+EeRaCertRequestPlainSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaCertRequest
+      })
+    }
+}
+
+EeRaCertRequestSpdu ::= V2XSecData-SignedEncryptedCertRequest {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaCertRequest
+      })
+    }, 
+    SignerSingleCert
+}
+
+EeRaDownloadRequestPlainSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaDownloadRequest
+      })
+    }
+}
+
+EeRaDownloadRequestSpdu ::= V2XSecData-SignedEncrypted {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaDownloadRequest
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+EeRaSuccessorEnrollmentCertRequestSpdu ::=
+    V2XSecData-SignedEncryptedCertRequest { ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaSuccessorEnrollmentCertRequest
+      })
+    }, 
+    SignerSingleCert
+}
+
+LaMaLinkageSeedResponseSpdu ::= V2XSecData-SignedEncrypted {
+ ScmsPdu-Scoped {
+      LaMaInterfacePdu (WITH COMPONENTS {
+        	laMaLinkageSeedResponse
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+LaPraLinkageValueResponseSpdu ::= V2XSecData-SignedEncrypted {
+    ScmsPdu-Scoped {
+      LaRaInterfacePdu  (WITH COMPONENTS {
+        laPraLinkageValueResponse
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+MaLaLinkageSeedRequestSpdu ::= V2XSecData-SignedEncrypted {
+ ScmsPdu-Scoped {
+      LaMaInterfacePdu (WITH COMPONENTS {
+        	maLaLinkageSeedRequest
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+PraLaIndividualLinkageValueRequestSpdu ::= V2XSecData-SignedEncrypted {
+    ScmsPdu-Scoped {
+      LaRaInterfacePdu  (WITH COMPONENTS {
+        praLaLinkageValueRequest (WITH COMPONENTS {
+		individualLVRequest 
+	    })
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+PraLaGroupLinkageValueRequestSpdu ::= V2XSecData-SignedEncrypted {
+    ScmsPdu-Scoped {
+      LaRaInterfacePdu  (WITH COMPONENTS {
+        praLaLinkageValueRequest (WITH COMPONENTS {
+		groupLVRequest  
+	    })
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+RaAcaCertRequestSpdu ::= V2XSecData-SignedCertRequest {
+    ScmsPdu-Scoped {
+      AcaRaInterfacePdu (WITH COMPONENTS {
+        raAcaCertRequest
+      })
+    }, 
+    SignerSingleCert
+}
+
+RaEeCertAckSpdu ::= V2XSecData-Signed {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        raEeCertAck
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+RaEeCertInfoSpdu ::= V2XSecData-Unsecured {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        raEeCertInfo
+      })
+    }
+}
+
+RaEeEnrollmentCertAckSpdu ::= V2XSecData-Signed {
+    ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        raEeCertInfo
+      })
+    }, 
+    SecurityMgmtAid
+}
+
+SecurityMgmtAid ::= Aid (3627)
+
+
+-- ******************************************************************
+-- 
+-- Parameterized Types
+--
+-- ******************************************************************
+V2XSecData-Encrypted {Tbe} ::= V2XSecData (WITH COMPONENTS {
+    ...,
+    content (WITH COMPONENTS {
+      encryptedData (CONSTRAINED BY {
+        --encryption of-- Tbe
+      })
+    })
+})
+
+V2XSecData-EncryptedOpen ::= V2XSecData (WITH COMPONENTS {
+    ...,
+    content (WITH COMPONENTS {
+      encryptedData
+    })
+})
+
+V2XSecData-EncryptedSigned {Tbes, Aid} ::= V2XSecData-Signed {
+    V2XSecData-Encrypted {
+      Tbes
+    }, 
+    Aid
+}
+
+V2XSecData-Signed {Tbs, Aid} ::= V2XSecData (WITH COMPONENTS {
+    ...,
+    content (WITH COMPONENTS {
+      ...,
+      signedData (WITH COMPONENTS {
+        ...,
+        tbsData (WITH COMPONENTS {
+          ...,
+          payload (WITH COMPONENTS {
+            ...,
+            data (WITH COMPONENTS {
+              ...,
+              content (WITH COMPONENTS {
+                unsecuredData (CONTAINING Tbs)
+              })
+            })
+          }),
+          headerInfo (WITH COMPONENTS {
+            ...,
+            aid (Aid),
+            generationTime ABSENT,
+            expiryTime ABSENT,
+            generationLocation ABSENT,
+            p2pcdLearningRequest ABSENT,
+            missingCrlIdentifier ABSENT,
+            encryptionKey ABSENT
+          })
+        }),
+        signer (SignerSingleCert)
+      })
+    })
+})
+
+V2XSecData-SignedCertRequest {Tbscr, Signer} ::= 
+  V2XSecData (WITH COMPONENTS {
+    ...,
+    content (WITH COMPONENTS {
+    ...,
+      signedCertificateRequest (CONTAINING 
+      SignedCertificateRequest (WITH COMPONENTS {
+        ...,
+        tbsRequest (Tbscr),
+        signer (Signer)
+      }))
+    })
+})
+
+V2XSecData-SignedEncrypted {Tbse, Aid} ::= V2XSecData-Encrypted {
+    V2XSecData-Signed {
+      Tbse,
+      Aid
+    }
+}
+
+V2XSecData-SignedEncryptedCertRequest {Tbstecr, Signer} ::= 
+  V2XSecData-Encrypted {
+    V2XSecData-SignedCertRequest {
+      Tbstecr, 
+      Signer
+    }
+}
+
+V2XSecData-Unsecured {Tbu} ::= V2XSecData (WITH COMPONENTS {
+    content (WITH COMPONENTS {
+      ...,
+      unsecuredData (CONTAINING Tbu)
+    })
+})
+
+ScmsPdu-Scoped {Pdu} ::= ScmsPdu (WITH COMPONENTS {
+    ...,
+    content (CONSTRAINED BY {
+      Pdu
+    })
+})
+
+ScopedRaAcaCertificateRequest ::= ScmsPdu-Scoped {
+      AcaRaInterfacePdu (WITH COMPONENTS {
+        raAcaCertRequest
+      })
+    }
+	
+ScopedEeEcaCertificateRequest ::= ScmsPdu-Scoped {
+      EcaEeInterfacePdu (WITH COMPONENTS {
+        eeEcaCertRequest
+      })
+    }
+	
+ScopedEeRaCertificateRequest ::= ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaCertRequest
+      })
+    }
+	
+ScopedEeRaSuccessorCertificateRequest ::= ScmsPdu-Scoped {
+      EeRaInterfacePdu (WITH COMPONENTS {
+        eeRaSuccessorEnrollmentCertRequest
+      })
+    }
+	
+ScopedCertificateRequest ::= ScmsPdu (ScopedRaAcaCertificateRequest | ScopedEeEcaCertificateRequest | ScopedEeRaCertificateRequest | ScopedEeRaSuccessorCertificateRequest)
+
+
+-- ScopedCertificateRequest5 ::= ScmsPdu (
+--    ScmsPdu-Scoped {
+--      AcaRaInterfacePdu (WITH COMPONENTS {
+--        raAcaCertRequest
+--      })
+--    } |
+--    ScmsPdu-Scoped {
+--      EcaEeInterfacePdu (WITH COMPONENTS {
+--        eeEcaCertRequest
+--      })
+--    } |
+--    ScmsPdu-Scoped {
+--      EeRaInterfacePdu (WITH COMPONENTS {
+--        eeRaCertRequest
+--      })
+--    } |
+--    ScmsPdu-Scoped {
+--      EeRaInterfacePdu (WITH COMPONENTS {
+--        eeRaSuccessorEnrollmentCertRequest
+--      })
+--    }
+-- )
+
+SignedCertificateRequest ::= SEQUENCE  {
+    hashId      HashAlgorithm,
+    tbsRequest  ScopedCertificateRequest,
+    signer      SignerIdentifier,
+    signature   Signature
+}
+
+SignerSelf ::= SignerIdentifier(WITH COMPONENTS {
+    self
+})
+
+SignerSingleCert ::= SignerIdentifier(WITH COMPONENTS {
+    certificate (SequenceOfCertificate (SIZE (1)))
+})
+
+
+-- ------------------------------------------------------------------
+-- 
+-- V2XSecProfiles
+--
+-- ------------------------------------------------------------------
+
+CraCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS {sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("cra.v2xcmv.com" | "cra.test.v2xcmv.com") -- !!TBD!!
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ScmsSpclComponentCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (CraCertExpiration)
+    }),
+    region ABSENT,
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(2)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating CraSsp
+      }),
+      AidSsp (WITH COMPONENTS {
+        aid (CrlAid), -- AID = 3628
+        ssp (WITH COMPONENTS {opaque(CONTAINING CrlSsp (WITH COMPONENTS {..., 
+          associatedCraca(issuerIsCraca),
+          crls (PermissibleCrls (SIZE(3)) (CONSTRAINED BY {
+            CrlSeries (EeEnrollmentCrlSeries),
+            CrlSeries (EeNonPseudonymCrlSeries),
+			      CrlSeries (ObuPseudonymCrlSeries)
+          }))
+        }))})
+      })
+    })),
+    certIssuePermissions ABSENT,
+    certRequestPermissions ABSENT,
+    canRequestRollover (NULL),
+    encryptionKey ABSENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+LaCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS{sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("la.prod.v2xcmv.com" | "la.test.v2xcmv.com")
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ScmsComponentCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (LaCertExpiration)
+    }),
+    region (WITH COMPONENTS {
+      identifiedRegion (SequenceOfIdentifiedRegion (SIZE(1)) (CONSTRAINED BY {
+        IdentifiedRegion ( WITH COMPONENTS { countryOnly(China) })
+      }))
+    }),
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(1)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating LaSsp
+      })
+    })),
+    certIssuePermissions ABSENT,
+    certRequestPermissions ABSENT,
+    canRequestRollover (NULL),
+    encryptionKey PRESENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+MaCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS {sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("ma.prod.v2xcmv.com" | "ma.test.v2xcmv.com")
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ScmsSpclComponentCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (MaCertExpiration)
+    }),
+    region ABSENT,
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(1)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating MaSsp, relevantAids contains MisbehaviorReportingAid only
+      })
+    })),
+    certIssuePermissions ABSENT,
+    certRequestPermissions ABSENT,
+    canRequestRollover (NULL),
+    encryptionKey PRESENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+ObuPseudonymCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS {sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS { 
+      linkageData (WITH COMPONENTS {
+        group-linkage-value ABSENT
+      })
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ObuPseudonymCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (ObuPseudonymCertExpiration)
+    }),
+    region (WITH COMPONENTS {
+      identifiedRegion (SequenceOfIdentifiedRegion (SIZE(1)) (CONSTRAINED BY {
+        IdentifiedRegion ( WITH COMPONENTS { countryOnly(China) })
+      }))
+    }),
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(2)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+	    aid (NormalVehicleStatusBsmAid), --AID = 111
+        ssp -- single OCTET STRING of length 0  
+      }),
+	  AidSsp (WITH COMPONENTS {
+		aid (NormalVehicleEventNotificationBsmAid), --AID = 112
+        ssp -- single OCTET STRING of length 0 
+	  })
+    })),
+    certIssuePermissions ABSENT,
+    certRequestPermissions ABSENT,
+    canRequestRollover ABSENT,
+    encryptionKey OPTIONAL,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+PcaCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS {sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("pca.prod.v2xcmv.com" | "pca.test.v2xcmv.com")
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ScmsComponentCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (PcaCertExpiration)
+    }),
+    region (WITH COMPONENTS {
+      identifiedRegion (SequenceOfIdentifiedRegion (SIZE(1)) (CONSTRAINED BY {
+        IdentifiedRegion ( WITH COMPONENTS { countryOnly(China) })
+      }))
+    }),
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(1)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating AcaSsp
+      })
+    })),
+    certIssuePermissions (SequenceOfAidGroupPermissions (SIZE (1)) (WITH COMPONENT (WITH COMPONENTS {..., 
+	  subjectPermissions (WITH COMPONENTS {..., 
+		explicit (SequenceOfAidSspRange (SIZE (2)) (CONSTRAINED BY{
+          AidSspRange (WITH COMPONENTS {
+            aid (NormalVehicleStatusBsmAid), --AID = 111
+            sspRange(WITH COMPONENTS{ 
+              all
+            }) 
+          }),       
+          AidSspRange (WITH COMPONENTS {
+            aid (NormalVehicleEventNotificationBsmAid), -- AID = 112
+            sspRange(WITH COMPONENTS{ 
+              all
+            })
+          })         
+        }))
+	  }),
+	  minChainLength(1), chainLengthRange(0),
+      eeType({app})
+    }))),
+    certRequestPermissions ABSENT,
+    canRequestRollover (NULL),
+    encryptionKey PRESENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+RaCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS{sm3AndDigest}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("ra.prod.v2xcmv.com" | "ra.test.v2xcmv.com")
+    }),
+    cracaId, --set to HashedId3 of the Root CA cert
+    crlSeries(ScmsComponentCrlSeries),
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (RaCertExpiration)
+    }),
+    region (WITH COMPONENTS {
+      identifiedRegion (SequenceOfIdentifiedRegion (SIZE(1)) (CONSTRAINED BY {
+        IdentifiedRegion ( WITH COMPONENTS { countryOnly(China) })
+      }))
+    }),
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(1)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating RaSsp
+      })
+    })),
+    certIssuePermissions ABSENT,
+    certRequestPermissions (SequenceOfAidGroupPermissions (SIZE (1)) (WITH COMPONENT (WITH COMPONENTS {..., 
+	  subjectPermissions (WITH COMPONENTS {..., 
+		explicit (SequenceOfAidSspRange (SIZE (2)) (CONSTRAINED BY{
+          AidSspRange (WITH COMPONENTS {
+            aid (NormalVehicleStatusBsmAid), --AID = 111
+            sspRange(WITH COMPONENTS{ 
+              all
+            }) 
+          }),         
+          AidSspRange (WITH COMPONENTS {
+            aid (NormalVehicleEventNotificationBsmAid), -- AID = 112
+            sspRange(WITH COMPONENTS{ 
+              all
+            })
+          })
+        }))
+	  }),
+	  minChainLength(0), chainLengthRange(0),
+      eeType({app})
+    }))),
+    canRequestRollover(NULL),
+    encryptionKey PRESENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+RootCaCertificate ::= ExplicitCertificate (WITH COMPONENTS { ...,
+  issuer (WITH COMPONENTS {self}),
+  toBeSigned (WITH COMPONENTS { ...,
+    id (WITH COMPONENTS {
+      name ("rca.v2xcmv.com" | "rca.test.v2xcmv.com")
+    }),
+    cracaId('000000'H),
+    crlSeries(0),                          
+    validityPeriod (WITH COMPONENTS { ...,
+      duration (RootCaCertExpiration)
+    }),
+    region ABSENT,
+    assuranceLevel ABSENT,
+    appPermissions (SequenceOfAidSsp (SIZE(2)) (CONSTRAINED BY {
+      AidSsp (WITH COMPONENTS {
+        aid (SecurityMgmtAid), -- AID = 3627
+        ssp --OER encoding of ScmsSsp indicating RootCaSsp
+      }),
+      AidSsp (WITH COMPONENTS {
+        aid (CrlAid), -- AID = 3628
+        ssp (WITH COMPONENTS {opaque(CONTAINING CrlSsp (WITH COMPONENTS {..., 
+          associatedCraca(isCraca),
+          crls (PermissibleCrls (SIZE(2)) (CONSTRAINED BY {
+            CrlSeries (ScmsComponentCrlSeries),
+			CrlSeries (ScmsSpclComponentCrlSeries)
+          }))
+        }))})
+      })
+    })),
+    certIssuePermissions (SequenceOfAidGroupPermissions (SIZE(3)) (CONSTRAINED BY {
+      AidGroupPermissions ( WITH COMPONENTS {..., 
+	    subjectPermissions (WITH COMPONENTS { 
+          all
+        }),
+        minChainLength(3), 
+        chainLengthRange(-1),
+        eeType ({app, enroll})
+      }),
+      AidGroupPermissions ( WITH COMPONENTS {..., 
+	    subjectPermissions (WITH COMPONENTS{ 
+          explicit (SequenceOfAidSspRange (SIZE (1)) (WITH COMPONENT (WITH COMPONENTS {
+            aid (SecurityMgmtAid), -- AID = 3627
+            sspRange(WITH COMPONENTS{ 
+              all
+            })
+          })))
+        }),
+        minChainLength(1), 
+        chainLengthRange(-1), 
+	    eeType ({app, enroll}) 
+      }),
+      AidGroupPermissions ( WITH COMPONENTS {..., 
+	    subjectPermissions (WITH COMPONENTS{ 
+          explicit (SequenceOfAidSspRange (SIZE (1)) (WITH COMPONENT (WITH COMPONENTS {
+            aid (CrlAid), -- AID = 3628
+            sspRange(WITH COMPONENTS{ 
+              all
+            })
+          })))
+        }),
+        minChainLength(1), 
+        chainLengthRange(-1), 
+	    eeType ({app, enroll}) 
+      })                      
+    })),
+    certRequestPermissions ABSENT,
+    canRequestRollover ABSENT,
+    encryptionKey ABSENT,
+    verifyKeyIndicator (WITH COMPONENTS {
+      verificationKey (WITH COMPONENTS {
+        ecsigSm2 (WITH COMPONENTS {
+          compressed-y-0, compressed-y-1
+        })
+      })
+    })
+  })
+})
+
+
+-- ------------------------------------------------------------------
+-- 
+-- See YDT 3957-2021, Appendix J.
+-- 
+-- ------------------------------------------------------------------
+
+RootCtl ::= SEQUENCE {
+ toBeSignedRootCtl 	ToBeSignedRootCtl,
+ signature 		Signature
+ }
+
+ToBeSignedRootCtl ::= SEQUENCE {
+ version 		Uint8 (1),
+ issuer 		IssuerIdentifier,
+ series 		Uint16,
+ issueDate 		Time32,
+ nextRootCtl 		Time32,
+ pkiCtlInfoList 	SequenceOfPkiCtlInfo
+}
+
+PkiCtlInfo ::= SEQUENCE {
+ rootCertificate 	Certificate,
+ -- The underlying data type is corrected from "TF8String ...":
+ caListUrl 		UTF8String (SIZE (0..511)) OPTIONAL
+}
+SequenceOfPkiCtlInfo ::= SEQUENCE OF PkiCtlInfo
+
+PkiCtl ::= SEQUENCE {
+ toBeSignedPkiCtl 	ToBeSignedPkiCtl,
+ signature 		Signature
+ }
+
+ToBeSignedPkiCtl ::= SEQUENCE {
+ version 		Uint8 (1),
+ issuer 		IssuerIdentifier,
+ series 		Uint16,
+ issueDate 		Time32,
+ nextPkiCtl 		Time32,
+ pkiCertInfoList 	SequenceOfPkiCertInfo
+}
+
+PkiCertInfo ::= SEQUENCE {
+ certificate 		SequenceOfCertificate,
+ crlUrl 		UTF8String (SIZE (0..511)) OPTIONAL,
+ maUrl 			UTF8String (SIZE (0..511)) OPTIONAL
+}
+SequenceOfPkiCertInfo ::= SEQUENCE OF PkiCertInfo
+END
