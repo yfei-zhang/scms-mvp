@@ -1,6 +1,6 @@
 import os
 from typing import Annotated
-from fastapi import Body, FastAPI, File, Form, Request, Response, UploadFile
+from fastapi import Body, FastAPI, File, Form, Request, Response
 from gmssl import sm2, sm3, sm4, func
 import app.utils as utils
 import sys
@@ -160,10 +160,7 @@ def genCTL():
     unsecured_data = encoder.encodeSPDU("ScmsPdu", unsecured_data)
     CTL = {
         "protocolVersion": 3,
-        "content": (
-            "unsecuredData",
-            unsecured_data
-        ),
+        "content": ("unsecuredData", unsecured_data),
     }
     encodedCTL = encoder.encodeSPDU("CertificateChainSpdu", CTL)
     return Response(content=encodedCTL, media_type="application/octet-stream")
