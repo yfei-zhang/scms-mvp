@@ -75,10 +75,10 @@ async def request_cert_generation(
         "signature": ("sm2Signature",),
     }
     tbsData = signedData["tbsData"]
-    r, s = sm2Sign(sm3Hash(bytearray(encoder.encodeSPDU("ToBeSignedData", tbsData))))
+    r, s = sm2Sign(bytes.fromhex(sm3Hash(bytearray(encoder.encodeSPDU("ToBeSignedData", tbsData)))))
     signedData["signature"] = (
         signedData["signature"][:1]
-        + {"rSig": bytes.fromhex(r), "sSig": bytes.fromhex(s)}
+        + ({"rSig": bytes.fromhex(r), "sSig": bytes.fromhex(s)},)
         + signedData["signature"][2:]
     )
     V2XSecData["content"] = (
