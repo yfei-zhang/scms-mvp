@@ -95,8 +95,7 @@ async def request_cert_generation(
     )
 
 def getCertificate():
-    Certificate = { 'issuer': ( 'sm3AndDigest',
-                                             b'EW\xee\xfeK\xff8\x98'),
+    Certificate = { 'issuer': ("self", "sm3"),
                                  'signature': ( 'sm2Signature',
                                                 { 'rSig': b'\xe4\xca\xc3>'
                                                           b'\xd4\x8f\xb5\xac'
