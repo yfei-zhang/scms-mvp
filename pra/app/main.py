@@ -94,79 +94,100 @@ async def request_cert_generation(
         content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream"
     )
 
+
 def getCertificate():
-    Certificate = { 'issuer': ("self", "sm3"),
-                                 'signature': ( 'sm2Signature',
-                                                { 'rSig': b'\xe4\xca\xc3>'
-                                                          b'\xd4\x8f\xb5\xac'
-                                                          b'\xe7\x97l\xf1'
-                                                          b'\xa0\x16\xe7\xb0'
-                                                          b'\xc46\xc3\xc3'
-                                                          b'v7\xb2Z'
-                                                          b'\xc8v\x02\x92'
-                                                          b'\xa1\xd9\xc0\x0b',
-                                                  'sSig': b'}7I\xaeD\n\xb4]'
-                                                          b'\x9f5y\x9b'
-                                                          b'%\xbd\xb5d</\xbfu'
-                                                          b'?\x0c\x9b\n'
-                                                          b'O\xc1+\x13'
-                                                          b'\xdb+D\xe2'}),
-                                 'toBeSigned': { 'appPermissions': [ { 'aid': 3627,
-                                                                       'ssp': ( 'opaque',
-                                                                                b'\x89\x00\x01')}],
-                                                 'certRequestPermissions': [ { 'chainLengthRange': 0,
-                                                                               'eeType': ( b'\x80',
-                                                                                           1),
-                                                                               'minChainLength': 0,
-                                                                               'subjectPermissions': ( 'explicit',
-                                                                                                       [ { 'aid': 3627}])},
-                                                                             { 'chainLengthRange': 0,
-                                                                               'eeType': ( b'\xc0',
-                                                                                           8),
-                                                                               'minChainLength': 0,
-                                                                               'subjectPermissions': ( 'explicit',
-                                                                                                       [ { 'aid': 3616},
-                                                                                                         { 'aid': 111},
-                                                                                                         { 'aid': 112},
-                                                                                                         { 'aid': 113},
-                                                                                                         { 'aid': 114},
-                                                                                                         { 'aid': 3617},
-                                                                                                         { 'aid': 3624},
-                                                                                                         { 'aid': 3629}])}],
-                                                 'cracaId': b'\xff8\x98',
-                                                 'crlSeries': 1,
-                                                 'encryptionKey': { 'publicKey': ( 'ecencSm2',
-                                                                                   ( 'compressed-y-0',
-                                                                                     b'M\xb8\xa8/'
-                                                                                     b'rA\xaf\x9b'
-                                                                                     b'\xd4\xe3\n5'
-                                                                                     b'.is\x0c'
-                                                                                     b'\x86\x11Y\x82'
-                                                                                     b'\xbeF\x83\x95'
-                                                                                     b'N\x17\xb5K'
-                                                                                     b'\xfco\xeb\x1a')),
-                                                                    'supportedSymmAlg': 'sm4Ccm'},
-                                                 'id': ( 'name',
-                                                         'pra.test.cariad-technology.cn'),
-                                                 'region': ( 'identifiedRegion',
-                                                             [ ( 'countryOnly',
-                                                                 156)]),
-                                                 'validityPeriod': { 'duration': ( 'years',
-                                                                                   10),
-                                                                     'start': 638679063},
-                                                 'verifyKeyIndicator': ( 'verificationKey',
-                                                                         ( 'ecsigSm2',
-                                                                           ( 'compressed-y-1',
-                                                                             b'\xc5\x08l\x98'
-                                                                             b'\xf5\x06\xd5\xdc'
-                                                                             b'\x1a\xfb\xa3\x8a'
-                                                                             b'\xea\x92\xc5\x9b'
-                                                                             b'\x82\xfd\xfc@'
-                                                                             b'\n\xf9\xd5\x99'
-                                                                             b'\xb5i4l'
-                                                                             b'w5i\x01')))},
-                                 'type': 'explicit',
-                                 'version': 3}
+    Certificate = {
+        "issuer": ("self", "sm3"),
+        "signature": (
+            "sm2Signature",
+            {
+                "rSig": b"\xe4\xca\xc3>"
+                b"\xd4\x8f\xb5\xac"
+                b"\xe7\x97l\xf1"
+                b"\xa0\x16\xe7\xb0"
+                b"\xc46\xc3\xc3"
+                b"v7\xb2Z"
+                b"\xc8v\x02\x92"
+                b"\xa1\xd9\xc0\x0b",
+                "sSig": b"}7I\xaeD\n\xb4]"
+                b"\x9f5y\x9b"
+                b"%\xbd\xb5d</\xbfu"
+                b"?\x0c\x9b\n"
+                b"O\xc1+\x13"
+                b"\xdb+D\xe2",
+            },
+        ),
+        "toBeSigned": {
+            "appPermissions": [{"aid": 3627, "ssp": ("opaque", b"\x89\x00\x01")}],
+            "certRequestPermissions": [
+                {
+                    "chainLengthRange": 0,
+                    "eeType": (b"\x80", 1),
+                    "minChainLength": 0,
+                    "subjectPermissions": ("explicit", [{"aid": 3627}]),
+                },
+                {
+                    "chainLengthRange": 0,
+                    "eeType": (b"\xc0", 8),
+                    "minChainLength": 0,
+                    "subjectPermissions": (
+                        "explicit",
+                        [
+                            {"aid": 3616},
+                            {"aid": 111},
+                            {"aid": 112},
+                            {"aid": 113},
+                            {"aid": 114},
+                            {"aid": 3617},
+                            {"aid": 3624},
+                            {"aid": 3629},
+                        ],
+                    ),
+                },
+            ],
+            "cracaId": b"\xff8\x98",
+            "crlSeries": 1,
+            "encryptionKey": {
+                "publicKey": (
+                    "ecencSm2",
+                    (
+                        "compressed-y-0",
+                        b"M\xb8\xa8/"
+                        b"rA\xaf\x9b"
+                        b"\xd4\xe3\n5"
+                        b".is\x0c"
+                        b"\x86\x11Y\x82"
+                        b"\xbeF\x83\x95"
+                        b"N\x17\xb5K"
+                        b"\xfco\xeb\x1a",
+                    ),
+                ),
+                "supportedSymmAlg": "sm4Ccm",
+            },
+            "id": ("name", "pra.test.cariad-technology.cn"),
+            "region": ("identifiedRegion", [("countryOnly", 156)]),
+            "validityPeriod": {"duration": ("years", 10), "start": 638679063},
+            "verifyKeyIndicator": (
+                "verificationKey",
+                (
+                    "ecsigSm2",
+                    (
+                        "compressed-y-1",
+                        b"\xc5\x08l\x98"
+                        b"\xf5\x06\xd5\xdc"
+                        b"\x1a\xfb\xa3\x8a"
+                        b"\xea\x92\xc5\x9b"
+                        b"\x82\xfd\xfc@"
+                        b"\n\xf9\xd5\x99"
+                        b"\xb5i4l"
+                        b"w5i\x01",
+                    ),
+                ),
+            ),
+        },
+        "type": "explicit",
+        "version": 3,
+    }
     ToBeSignedCertificate = encoder.encodeSPDU(
         "ToBeSignedCertificate", Certificate["toBeSigned"]
     )
@@ -174,10 +195,10 @@ def getCertificate():
     Certificate["signature"] = (
         Certificate["signature"][:1]
         + ({"rSig": bytes.fromhex(r), "sSig": bytes.fromhex(s)},)
-       
         + Certificate["signature"][2:]
     )
     return Certificate
+
 
 @app.get("/retrieveConfig")
 def getCTL():
@@ -198,6 +219,7 @@ def getCTL():
         media_type="application/octet-stream",
     )
 
+
 @app.get("/retrieveCerts/requestHash/{requestHash}/iPeriod/{iPeriod}")
 def retrieve_certs(requestHash: str, iPeriod: int):
     """
@@ -213,9 +235,13 @@ def retrieve_certs(requestHash: str, iPeriod: int):
         "ciphertext": b"",
     }
     RecipientInfo = ("symmRecipInfo", {"recipientId": "", "encKey": ""})
-    ciphertext = ('sm4Ccm', {
-        "nonce": b"",
-        "ccmCiphertext": b"",})
+    ciphertext = (
+        "sm4Ccm",
+        {
+            "nonce": b"",
+            "ccmCiphertext": b"",
+        },
+    )
     encryptedData["recipients"].append(RecipientInfo)
 
     # return Response(
