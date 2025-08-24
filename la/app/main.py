@@ -96,12 +96,12 @@ async def linkageValue(
                                                                     recipientKey=bytes.fromhex(PRA_ENC_PUB))
     
     
-    # decoded2 = decoder.decodeV2XSecDataEnc(response,bytes.fromhex(PRA_ENC_PUB), bytes.fromhex(PRA_ENC_PRI))
+    # 
     
     # 
-    # new_var = decoder.decodeSPDU("V2XSecData",decoded2)["content"][1]["tbsData"]["payload"]["data"]["content"][1]
+
     # 
-    # tbs = decoder.decodeSPDU("ScmsPdu", new_var)
+
     
     
     return Response(

@@ -118,7 +118,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         if PRA_HOST is None or PCA_HOST is None:
             raise ValueError("PRA_HOST and PCA_HOST environment variables must be set and not None.")
         # ctl = getCTL().body
-        # cert = decoder.decodeCertificateChainSpdu(ctl, certid=PRA_HOST)
+
         
         if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
             raise ValueError("environment variable must be set and not None.")

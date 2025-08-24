@@ -27,11 +27,11 @@ PRA_HOST = os.getenv("PRA.HOST")
 PCA_HOST = os.getenv("PCA.HOST")
 if not PCA_ENC_PUB:
     raise EnvironmentError("PCA_ENC_PUB is None")
-# asn1decoder_path = str(
+
 #     (Path(__file__).parent.parent.parent.parent / "scms-asn1-parser")
 # )
 
-# sys.path.append(asn1decoder_path)  # 添加上级目录
+
 
 # Ensure the current directory is in sys.path for local imports
 # current_dir = str(Path(__file__).parent)
