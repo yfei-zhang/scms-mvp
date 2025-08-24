@@ -41,8 +41,8 @@ if PRA_HOST is None or LA_HOST is None or PCA_HOST is None:
 # current_dir = str(Path(__file__).parent.parent.parent)
 # if current_dir not in sys.path:
 #     sys.path.append(current_dir)
-# print(f'current_dir: {current_dir}')
-# print(f"sys.path: {sys.path}")
+
+
 from v2xasn1encoder import V2XASN1Encoder
 from v2xasn1decoder import V2XASN1Decoder
 import utils
@@ -77,7 +77,7 @@ def init():
 @app.post("/reqCertGeneration")
 async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
 
-    print(f"Received data for certificate generation: {data[:50]}... (length: {len(data)})")
+    
     decoded = decoder.decodeEeRaCertReqSpdu(data)
     eeRaCertRequest = decoded[1]['content'][1][1]
     original = eeRaCertRequest['additionalParams'][1]
@@ -85,7 +85,7 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
     p = (original['encryptionKey']['publicKey'][1][1]['x']+original['encryptionKey']['publicKey'][1][1]['y']).hex()
     ks = original['signingExpansion'][1].hex()
     a = (eeRaCertRequest['tbsCert']['verifyKeyIndicator'][1][1][1]['x']+eeRaCertRequest['tbsCert']['verifyKeyIndicator'][1][1][1]['y']).hex()
-    print(len(a))
+    
     reqHash = utils.sm3Hash(bytearray(data),8)
     utils.addEeracertreq(reqHash, ks, ke, a, p)
     eecodeRaEeCertAckSpdu = encoder.encodeRaEeCertAckSpdu(cert, bytes.fromhex(reqHash), PRA_SIGN_PRI, PRA_SIGN_PUB, )
@@ -114,26 +114,26 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         return Response(status_code=414)
     pc = utils.getpc(PC_LOCATION,requestHash,iPeriod)
     if not pc:
-        print('-------need to retrieve from la and pca')
+        
         if PRA_HOST is None or PCA_HOST is None:
             raise ValueError("PRA_HOST and PCA_HOST environment variables must be set and not None.")
         # ctl = getCTL().body
         # cert = decoder.decodeCertificateChainSpdu(ctl, certid=PRA_HOST)
-        # pprint(cert)
+        
         if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
             raise ValueError("environment variable must be set and not None.")
         numberOfFreshInd = 0
         continuationsInd = []
         
         reqhash, ks, ke, a, p,i, lci  = result
-        # print(reqhash, ks, ke, a, p,i, lci)
+        
         if i==-1 and lci == -1:
             numberOfFreshInd = 1
         else:
             if type(lci) is not int:
                 raise TypeError('lci must be type of int')
             continuationsInd.append(encoder.encodeSM2Enc(rcertid,PRA_ENC_PRI, LA_ENC_PUB,lci.to_bytes(4,'big')))
-            pprint(continuationsInd)
+            
         encoded_req = encoder.build_pra_la_individual_request(cert=cert,recipientCert=rcertid,iMin=iPeriod,
             iMax=iPeriod,
             praId=PRA_HOST,
@@ -148,7 +148,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
 
         async with httpx.AsyncClient() as client:
             la_url = f"http://{LA_HOST}/v1/lv"
-            # print(f"Sending request to LA: {la_url}")
+            
             response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
@@ -167,7 +167,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             for i in range(iMin, iMax+1):
                 for j in range(jMax):
                     EncryptedIndividualLV = encoder.encodeSPDU("EncryptedIndividualLV",values[i-iMin][j])
-                    print(ls0,lci,EncryptedIndividualLV.hex(),i,j)
+                    
                     
                     
                     utils.add_lv(ls0[0] if ls0 is not None and type(ls0) is tuple else lci, EncryptedIndividualLV, i,j )
@@ -179,7 +179,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
                 data = resp.content
                 decoded = decoder.decodeSPDU("AcaRaCertResponseSpdu",data)
-                # print('++++++++++pca response',decoded)
+                
                 scmspdu = decoder.decodeSPDU('ScmsPdu', decoded['content'][1]['tbsData']['payload']['data']['content'][1])
                 
                 acaResponse = encoder.encodeSPDU("AcaResponse",scmspdu['content'][1][1]['acaResponse'])

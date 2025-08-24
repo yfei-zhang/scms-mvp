@@ -31,7 +31,7 @@ LA_ID = os.getenv("LA_ID")
 # asn1decoder_path = str(
 #     (Path(__file__).parent.parent.parent.parent / "scms-asn1-parser")
 # )
-# print(f"Adding path: {asn1decoder_path} to sys.path")
+
 # sys.path.append(asn1decoder_path)  # 添加上级目录
 
 from v2xasn1encoder import V2XASN1Encoder
@@ -76,10 +76,10 @@ async def linkageValue(
 
     decoded = decoder.decodeV2XSecDataEnc(data,bytes.fromhex(LA_ENC_PUB), bytes.fromhex(LA_ENC_PRI))
     tbs = decoder.decodeV2XSecDataSign(decoded)
-    # print("---------------la tbs:")
-    # pprint(tbs, indent=2)
     
-    # pprint(cert, indent=2)
+    
+    
+    
     individualLVRequest = tbs['content'][1][1][1]
     response = encoder.build_la_pra_linkage_value_response_spdu(cert=cert,receiptCert=pracertid, pcaCert=pcacertid,
                                                     laId=LA_ID,
@@ -97,13 +97,13 @@ async def linkageValue(
     
     
     # decoded2 = decoder.decodeV2XSecDataEnc(response,bytes.fromhex(PRA_ENC_PUB), bytes.fromhex(PRA_ENC_PRI))
-    # print("---------------la response decoded:")
-    # # pprint(decoded2)
+    
+    # 
     # new_var = decoder.decodeSPDU("V2XSecData",decoded2)["content"][1]["tbsData"]["payload"]["data"]["content"][1]
-    # # pprint(new_var)
+    # 
     # tbs = decoder.decodeSPDU("ScmsPdu", new_var)
-    # print("---------------la response tbs:")
-    # pprint(tbs, indent=2)
+    
+    
     return Response(
         content=response,
         media_type="application/octet-stream",

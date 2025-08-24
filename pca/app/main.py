@@ -30,7 +30,7 @@ if not PCA_ENC_PUB:
 # asn1decoder_path = str(
 #     (Path(__file__).parent.parent.parent.parent / "scms-asn1-parser")
 # )
-# print(f"Adding path: {asn1decoder_path} to sys.path")
+
 # sys.path.append(asn1decoder_path)  # 添加上级目录
 
 # Ensure the current directory is in sys.path for local imports
@@ -74,7 +74,7 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
 
     v2xsecdata = decoder.decodeSPDU("V2XSecData",data)
     SignedCertificateRequest = decoder.decodeSPDU("SignedCertificateRequest",v2xsecdata["content"][1])
-    pprint(SignedCertificateRequest)
+    
     raAcaCertRequest = SignedCertificateRequest["tbsRequest"]["content"][1][1]
     pbk = raAcaCertRequest['certEncKey']
     pbkid = bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("PublicEncryptionKey", pbk)), 8))
