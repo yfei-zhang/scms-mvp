@@ -51,7 +51,7 @@ encoder = V2XASN1Encoder()
 app = FastAPI(root_path="/v1")
 pool = redis.ConnectionPool(host='localhost', port=6379, db=0, decode_responses=True)
 r = redis.Redis(connection_pool=pool)
-g_jMax = 2
+g_jMax = 20
 cert = None
 rcert = None
 certid=None
@@ -148,7 +148,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
 
         async with httpx.AsyncClient() as client:
             la_url = f"http://{LA_HOST}/v1/lv"
-            print(f"Sending request to LA: {la_url}")
+            # print(f"Sending request to LA: {la_url}")
             response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
@@ -161,13 +161,16 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             ilvs = laPraLinkageValueResponse['individualLVs'][0]
             jMax = ilvs["jMax"]
             values = ilvs["values"]
-            print('----------retrievecerts-------', ilvs)
+            
             lci = int.from_bytes(decoder.decodeEncData(PRA_ENC_PUB, PRA_ENC_PRI, ilvs['linkageChainId']),byteorder='big')
+            ls0 = utils.getLci(lci)
             for i in range(iMin, iMax+1):
                 for j in range(jMax):
                     EncryptedIndividualLV = encoder.encodeSPDU("EncryptedIndividualLV",values[i-iMin][j])
-                    print(lci,EncryptedIndividualLV.hex(),i,j)
-                    utils.add_lv(lci, EncryptedIndividualLV.hex(), i,j )
+                    print(ls0,lci,EncryptedIndividualLV.hex(),i,j)
+                    
+                    
+                    utils.add_lv(ls0[0] if ls0 is not None and type(ls0) is tuple else lci, EncryptedIndividualLV, i,j )
             pca_url =  f"http://{PCA_HOST}/v1/raAcaCertRequest"
             for j in range(jMax):
                 req = encoder.build_ra_aca_cert_request_spdu(values[0][j],cert,PRA_SIGN_PRI,PRA_SIGN_PUB, iPeriod,j,ks,ke,a,p)
