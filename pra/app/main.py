@@ -28,6 +28,7 @@ PRA_HOST = os.getenv("PRA.HOST")
 PCA_HOST = os.getenv("PCA.HOST")
 DB_URL = os.getenv("DB_URL", "sqlite:///./test.db")
 PC_LOCATION= os.getenv('PC_LOCATION')
+PRA_SIGN_PROXY= os.getenv('PRA.SIGN.PROXY')
 if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
         raise ValueError("environment variable must be set and not None.")
 if PRA_HOST is None or LA_HOST is None or PCA_HOST is None:
@@ -51,27 +52,29 @@ encoder = V2XASN1Encoder()
 app = FastAPI(root_path="/v1")
 pool = redis.ConnectionPool(host='localhost', port=6379, db=0, decode_responses=True)
 r = redis.Redis(connection_pool=pool)
-g_jMax = 20
-cert = None
-rcert = None
-certid=None
-rcertid=None
+g_jMax = 1
+praCert = None
+laCert = None
+praCertId=None
+laCertId=None
+PRA_SIGN_PRI_BIN = bytes.fromhex(PRA_SIGN_PRI)
+PRA_ENC_PRI_BIN = bytes.fromhex(PRA_ENC_PRI)
+LA_ENC_PUB_BIN = bytes.fromhex(LA_ENC_PUB)
 def init():
     
     if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
         raise ValueError("environment variable must be set and not None.")
     if PRA_HOST is None or LA_HOST is None or PCA_HOST is None:
         raise EnvironmentError("One or more required environment variables (PRA.HOST, LA.HOST, PCA.HOST) are not set.")
-    global cert
-    global rcert
-    global certid
-    global rcertid
+    global praCert
+    global laCert
+    global praCertId
+    global laCertId
     ctl = getCTL().body
-    
-    cert = decoder.decodeCertificateChainSpdu(ctl, certid=PRA_HOST)
-    rcert = decoder.decodeCertificateChainSpdu(ctl, certid=LA_HOST)
-    rcertid=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", rcert)), 8))
-    certid=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", cert)), 8))
+    praCert = decoder.decodeCertificateChainSpdu(ctl, certid=PRA_HOST)
+    laCert = decoder.decodeCertificateChainSpdu(ctl, certid=LA_HOST)
+    laCertId=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", laCert))))
+    praCertId=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", praCert))))
 
 
 @app.post("/reqCertGeneration")
@@ -88,12 +91,13 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
     
     reqHash = utils.sm3Hash(bytearray(data),8)
     utils.addEeracertreq(reqHash, ks, ke, a, p)
-    eecodeRaEeCertAckSpdu = encoder.encodeRaEeCertAckSpdu(cert, bytes.fromhex(reqHash), PRA_SIGN_PRI, PRA_SIGN_PUB, )
+    eecodeRaEeCertAckSpdu = encoder.encodeRaEeCertAckSpdu(praCert, praCertId, bytes.fromhex(reqHash), PRA_SIGN_PRI_BIN)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
 
 @app.get("/retrieveConfig")
 def getCTL():
     ctl = utils.get_ctl(r)
+    # ctl = None  # for testing, always get new ctl
     if ctl is None:
                
         keysList = [(PRA_HOST, PRA_SIGN_PRI, PRA_SIGN_PUB, PRA_ENC_PUB),
@@ -101,6 +105,13 @@ def getCTL():
                     (PCA_HOST, PCA_SIGN_PRI, PCA_SIGN_PUB, PCA_ENC_PUB)]
         encodedCTL = encoder.encodeCTL(keysList)
         ctl = base64.urlsafe_b64encode(encodedCTL)
+        with httpx.Client(verify=False,timeout=60) as client:
+            la_url = f"{PRA_SIGN_PROXY}"
+            
+            response = client.post(la_url, content= ctl, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
+            if response.status_code != 200:
+                raise Exception(f"Error sign ctl: {response.status_code} - {response.text}")
+            ctl = response.content
         utils.store_ctl(r, ctl)
     return Response(
         content=ctl,
@@ -120,40 +131,47 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         # ctl = getCTL().body
 
         
-        if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
+        if laCertId is None or praCertId is None or PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
             raise ValueError("environment variable must be set and not None.")
         numberOfFreshInd = 0
         continuationsInd = []
         
         reqhash, ks, ke, a, p,i, lci  = result
-        
+        # print("reqhash, ks, ke, a, p,i, lci:", reqhash, ks.hex(), ke.hex(), a.hex(), p.hex(),i, lci)
+        if reqhash is None or type(reqhash) is not str or ks is None or type(ks) is not str \
+                    or ke is None or type(ke) is not str or a is None or type(a) is not str or p is None or type(p) is not str:
+                    raise ValueError('reqhash, ks,ke,a,p must not be None')
         if i==-1 and lci == -1:
             numberOfFreshInd = 1
         else:
             if type(lci) is not int:
                 raise TypeError('lci must be type of int')
-            continuationsInd.append(encoder.encodeSM2Enc(rcertid, bytes.fromhex(LA_ENC_PUB),lci.to_bytes(4,'big')))
+            continuationsInd.append(encoder.encodeSM2Enc(laCertId, LA_ENC_PUB_BIN,lci.to_bytes(4,'big')))
             
-        encoded_req = encoder.build_pra_la_individual_request(cert=cert,recipientCert=rcertid,iMin=iPeriod,
-            iMax=iPeriod,
-            praId=PRA_HOST,
-            pcaId=PCA_HOST,
-            jMax=g_jMax,
-            numberOfFreshInd=numberOfFreshInd,
-            continuationsInd=continuationsInd,
-            pubKey=PRA_ENC_PUB,
-            privKey= bytes.fromhex(PRA_ENC_PRI),
-            recipientKey=bytes.fromhex(LA_ENC_PUB)
+        encoded_req = encoder.build_pra_la_individual_request(signCert=praCert,
+                                                              signCertId=praCertId,
+                                                              signPriv=PRA_SIGN_PRI_BIN,
+                                                              recipientCertId=laCertId,
+                                                              iMin=iPeriod,
+                                                              iMax=iPeriod,
+                                                              praId=PRA_HOST,
+                                                              pcaId=PCA_HOST,
+                                                             jMax=g_jMax,
+                                                             numberOfFreshInd=numberOfFreshInd,
+                                                             continuationsInd=continuationsInd,
+                                                            recipientPub=LA_ENC_PUB_BIN
         )
 
         async with httpx.AsyncClient() as client:
-            la_url = f"http://{LA_HOST}/v1/lv"
             
+            la_url = f"http://{LA_HOST}/v1/lv"
+            # print('------- sending: ',encoded_req.hex())
             response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
             data = response.content
-            decoded = decoder.decodeV2XSecDataEnc(data,PRA_ENC_PUB, PRA_ENC_PRI)
+            decoded = decoder.decodeV2XSecDataEnc(data, PRA_ENC_PRI_BIN)
+            pprint(decoded)
             scmspdu = decoder.decodeV2XSecDataSign(decoded)
             laPraLinkageValueResponse = scmspdu['content'][1][1]
             iMax = laPraLinkageValueResponse['iMax']
@@ -162,18 +180,25 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             jMax = ilvs["jMax"]
             values = ilvs["values"]
             
-            lci = int.from_bytes(decoder.decodeEncData(PRA_ENC_PUB, PRA_ENC_PRI, ilvs['linkageChainId']),byteorder='big')
-            ls0 = utils.getLci(lci)
+            lci = int.from_bytes(decoder.decodeEncData(PRA_ENC_PRI_BIN, ilvs['linkageChainId']),byteorder='big')
+            # ls0 = utils.getLciFromLv(lci)
             for i in range(iMin, iMax+1):
                 for j in range(jMax):
                     EncryptedIndividualLV = encoder.encodeSPDU("EncryptedIndividualLV",values[i-iMin][j])
-                    
-                    
-                    
-                    utils.add_lv(ls0[0] if ls0 is not None and type(ls0) is tuple else lci, EncryptedIndividualLV, i,j )
+                    utils.add_lv(lci, EncryptedIndividualLV, i,j )
             pca_url =  f"http://{PCA_HOST}/v1/raAcaCertRequest"
             for j in range(jMax):
-                req = encoder.build_ra_aca_cert_request_spdu(values[0][j],cert,PRA_SIGN_PRI,PRA_SIGN_PUB, iPeriod,j,ks,ke,a,p)
+                
+                req = encoder.build_ra_aca_cert_request_spdu(encrypted_individual_lv=values[0][j],
+                                                             signCert=praCert,
+                                                             signCertId=praCertId,
+                                                             signPriv=PRA_SIGN_PRI_BIN,
+                                                              i= iPeriod,
+                                                              j= j,
+                                                              ks= bytes.fromhex(ks),
+                                                              ke= bytes.fromhex(ke),
+                                                              A= bytes.fromhex(a),
+                                                              P= bytes.fromhex(p))
                 resp = await client.post(pca_url, content= req, headers={"Content-Type": "application/octet-stream"},timeout=60.0)
                 if resp.status_code != 200:
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
@@ -183,11 +208,15 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                 scmspdu = decoder.decodeSPDU('ScmsPdu', decoded['content'][1]['tbsData']['payload']['data']['content'][1])
                 
                 acaResponse = encoder.encodeSPDU("AcaResponse",scmspdu['content'][1][1]['acaResponse'])
+                # debug
+                # d_acaResp = decoder.decodeSPDU("AcaResponse", acaResponse)
+                # pprint(decoder.decodeV2XSecDataSign(d_acaResp[1]))
                 binfileio.writebinfile(f'{PC_LOCATION}/{requestHash}/{iPeriod}/{hex(iPeriod)[2:]}_{hex(j)[2:]}', acaResponse)
-            pc = utils.zip_files(f'{PC_LOCATION}/{requestHash}/{iPeriod}', f'{PC_LOCATION}/{requestHash}/{requestHash}_{hex(iPeriod)[2:]}.zip')
+            binfileio.writebinfile(f'{PC_LOCATION}/{requestHash}/{iPeriod}/{hex(iPeriod)[2:]}.info', encoder.encodeRaEeCertInfoSpdu(iPeriod,requestHash))   
+            utils.zip_files(f'{PC_LOCATION}/{requestHash}/{iPeriod}', f'{PC_LOCATION}/{requestHash}/{requestHash}_{hex(iPeriod)[2:]}.zip')
             utils.updateEeracertreq(reqhash=reqhash, i=iMax, lci=lci)
     return Response(
-                content=pc,
+                content=utils.getpc(PC_LOCATION,requestHash,iPeriod),
                 media_type="application/octet-stream",
             )
 init()
