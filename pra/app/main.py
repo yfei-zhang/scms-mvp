@@ -132,7 +132,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         else:
             if type(lci) is not int:
                 raise TypeError('lci must be type of int')
-            continuationsInd.append(encoder.encodeSM2Enc(rcertid,PRA_ENC_PRI, bytes.fromhex(LA_ENC_PUB),lci.to_bytes(4,'big')))
+            continuationsInd.append(encoder.encodeSM2Enc(rcertid, bytes.fromhex(LA_ENC_PUB),lci.to_bytes(4,'big')))
             
         encoded_req = encoder.build_pra_la_individual_request(cert=cert,recipientCert=rcertid,iMin=iPeriod,
             iMax=iPeriod,
