@@ -89,7 +89,7 @@ async def linkageValue(
                                                                 numberOfFreshInd=individualLVRequest['numberOfFreshInd'],
                                                                     continuationsInd=individualLVRequest['continuationsInd'],
                                                                     signpubKey=LA_SIGN_PUB,
-                                                                    signPriKey=LA_SIGN_PRI,
+                                                                    signPriKey=bytes.fromhex(LA_SIGN_PRI),
                                                                     pcaEncKey=bytes.fromhex(PCA_ENC_PUB),
                                                                     encpubKey=bytes.fromhex(LA_ENC_PUB),
                                                                     encpriKey=bytes.fromhex(LA_ENC_PRI),

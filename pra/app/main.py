@@ -132,7 +132,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         else:
             if type(lci) is not int:
                 raise TypeError('lci must be type of int')
-            continuationsInd.append(encoder.encodeSM2Enc(rcertid,PRA_ENC_PRI, LA_ENC_PUB,lci.to_bytes(4,'big')))
+            continuationsInd.append(encoder.encodeSM2Enc(rcertid,PRA_ENC_PRI, bytes.fromhex(LA_ENC_PUB),lci.to_bytes(4,'big')))
             
         encoded_req = encoder.build_pra_la_individual_request(cert=cert,recipientCert=rcertid,iMin=iPeriod,
             iMax=iPeriod,
@@ -142,8 +142,8 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             numberOfFreshInd=numberOfFreshInd,
             continuationsInd=continuationsInd,
             pubKey=PRA_ENC_PUB,
-            privKey= PRA_ENC_PRI,
-            recipientKey=LA_ENC_PUB
+            privKey= bytes.fromhex(PRA_ENC_PRI),
+            recipientKey=bytes.fromhex(LA_ENC_PUB)
         )
 
         async with httpx.AsyncClient() as client:
