@@ -81,17 +81,17 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
     raAcaCertRequest = SignedCertificateRequest["tbsRequest"]["content"][1][1]
     pbk = raAcaCertRequest['certEncKey']
     pbkid = bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("PublicEncryptionKey", pbk)), 8))
-    certEncKey = utils.decompress_public_key(pbk['publicKey'][1])
+    certEncKey = utils.decompress_public_key(utils.getCompressedKeyWithPrefix(pbk['publicKey'][1]))
     linkageInfo = raAcaCertRequest['linkageInfo']
     tbsCert = raAcaCertRequest['tbsCert']
     iweek = tbsCert['id'][1]['iCert']
-    B = utils.decompress_public_key(tbsCert['verifyKeyIndicator'][1][1])
+    B = utils.decompress_public_key(utils.getCompressedKeyWithPrefix(tbsCert['verifyKeyIndicator'][1][1]))
     # Q = utils.decompress_public_key(tbsCert['encryptionKey']['publicKey'][1])
     reqhash = bytes.fromhex(utils.sm3Hash(bytearray(data),8))
     eecodeRaEeCertAckSpdu = encoder.build_aca_ra_cert_response_spdu(issuerId=pcaid,
                                                                     recipientcertId=pbkid,
                                                                     reqHash=reqhash,
-                                                                    B=(B[1:33],B[:65]),
+                                                                    B=(B[:32],B[32:]),
                                                                     caid=tbsCert['id'],
                                                                     lv=linkageInfo,
                                                                     signCert = pcacert,

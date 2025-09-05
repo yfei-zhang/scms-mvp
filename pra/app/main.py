@@ -58,8 +58,15 @@ laCert = None
 praCertId=None
 laCertId=None
 PRA_SIGN_PRI_BIN = bytes.fromhex(PRA_SIGN_PRI)
+PRA_SIGN_PUB_BIN = bytes.fromhex(PRA_SIGN_PUB)
 PRA_ENC_PRI_BIN = bytes.fromhex(PRA_ENC_PRI)
+PRA_ENC_PUB_BIN = bytes.fromhex(PRA_ENC_PUB)
 LA_ENC_PUB_BIN = bytes.fromhex(LA_ENC_PUB)
+LA_SIGN_PUB_BIN = bytes.fromhex(LA_SIGN_PUB)
+LA_SIGN_PRI_BIN = bytes.fromhex(LA_SIGN_PRI)
+PCA_SIGN_PRI_BIN = bytes.fromhex(PCA_SIGN_PRI)
+PCA_SIGN_PUB_BIN = bytes.fromhex(PCA_SIGN_PUB)
+PCA_ENC_PUB_BIN = bytes.fromhex(PCA_ENC_PUB)
 def init():
     
     if PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
@@ -100,9 +107,9 @@ def getCTL():
     # ctl = None  # for testing, always get new ctl
     if ctl is None:
                
-        keysList = [(PRA_HOST, PRA_SIGN_PRI, PRA_SIGN_PUB, PRA_ENC_PUB),
-                    (LA_HOST, LA_SIGN_PRI, LA_SIGN_PUB, LA_ENC_PUB),
-                    (PCA_HOST, PCA_SIGN_PRI, PCA_SIGN_PUB, PCA_ENC_PUB)]
+        keysList = [(PRA_HOST, PRA_SIGN_PRI_BIN, PRA_SIGN_PUB_BIN, PRA_ENC_PUB_BIN),
+                    (LA_HOST, LA_SIGN_PRI_BIN, LA_SIGN_PUB_BIN, LA_ENC_PUB_BIN),
+                    (PCA_HOST, PCA_SIGN_PRI_BIN, PCA_SIGN_PUB_BIN, PCA_ENC_PUB_BIN)]
         encodedCTL = encoder.encodeCTL(keysList)
         ctl = base64.urlsafe_b64encode(encodedCTL)
         with httpx.Client(verify=False,timeout=60) as client:
@@ -170,9 +177,13 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
             data = response.content
-            decoded = decoder.decodeV2XSecDataEnc(data, PRA_ENC_PRI_BIN)
-            pprint(decoded)
-            scmspdu = decoder.decodeV2XSecDataSign(decoded)
+            encdeddata = decoder.decodeSPDU('V2XSecData',data)
+            signeddata = decoder.decodeEncData(PRA_ENC_PRI_BIN,encdeddata['content'][1])
+            print('----decoded signed resp returened from la:')
+            
+            decodedSignedData = decoder.decodeSPDU('V2XSecData',signeddata)
+            pprint(decodedSignedData)
+            scmspdu = decoder.decodeV2XSecDataSign(decodedSignedData)
             laPraLinkageValueResponse = scmspdu['content'][1][1]
             iMax = laPraLinkageValueResponse['iMax']
             iMin = laPraLinkageValueResponse['iMin']
@@ -203,9 +214,10 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                 if resp.status_code != 200:
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
                 data = resp.content
-                decoded = decoder.decodeSPDU("AcaRaCertResponseSpdu",data)
-                
-                scmspdu = decoder.decodeSPDU('ScmsPdu', decoded['content'][1]['tbsData']['payload']['data']['content'][1])
+                decoded_bytes = decoder.decodeSPDU("AcaRaCertResponseSpdu",data)
+                print('receiving pca resp:::')
+                pprint(decoded_bytes)
+                scmspdu = decoder.decodeSPDU('ScmsPdu', decoded_bytes['content'][1]['tbsData']['payload']['data']['content'][1])
                 
                 acaResponse = encoder.encodeSPDU("AcaResponse",scmspdu['content'][1][1]['acaResponse'])
                 # debug
