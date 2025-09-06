@@ -22,6 +22,7 @@ LA_SIGN_PUB = os.getenv("LA.SIGN_PUB")
 LA_ENC_PRI = os.getenv("LA.ENC_PRI")
 LA_ENC_PUB = os.getenv("LA.ENC_PUB")
 PCA_SIGN_PRI_BIN = bytes.fromhex(PCA_SIGN_PRI) if PCA_SIGN_PRI else None
+PCA_SIGN_PUB_BIN = bytes.fromhex(PCA_SIGN_PUB) if PCA_SIGN_PUB else None
 PCA_ENC_PRI_BIN = bytes.fromhex(PCA_ENC_PRI) if PCA_ENC_PRI else None
 
 LA_HOST = os.getenv("LA.HOST")
@@ -73,7 +74,7 @@ def init():
 @app.post("/raAcaCertRequest")
 async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
 
-    if PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or PCA_SIGN_PRI_BIN is None or PCA_ENC_PRI_BIN is None:
+    if pcaid is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or PCA_SIGN_PRI_BIN is None or PCA_SIGN_PUB_BIN is None or PCA_ENC_PRI_BIN is None:
         return Response(status_code=500, content=b"PCA environment variable must be set and not None.")
     v2xsecdata = decoder.decodeSPDU("V2XSecData",data)
     SignedCertificateRequest = decoder.decodeSPDU("SignedCertificateRequest",v2xsecdata["content"][1])
@@ -91,13 +92,13 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
     eecodeRaEeCertAckSpdu = encoder.build_aca_ra_cert_response_spdu(issuerId=pcaid,
                                                                     recipientcertId=pbkid,
                                                                     reqHash=reqhash,
-                                                                    B=(B[:32],B[32:]),
+                                                                    B_ij=(B[:32],B[32:]),
                                                                     caid=tbsCert['id'],
                                                                     lv=linkageInfo,
                                                                     signCert = pcacert,
                                                                     signCertId = pcaid,
                                                                     signPriv = PCA_SIGN_PRI_BIN,
-                                                                    receiptPub=certEncKey,
+                                                                    certEncKey=certEncKey,
                                                                     encPri= PCA_ENC_PRI_BIN)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
 

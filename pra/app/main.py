@@ -1,6 +1,7 @@
 import base64
 import os
 from pprint import pprint
+import shutil
 from typing import Annotated
 from fastapi import Body, FastAPI, File, Form, Request, Response
 import binfileio
@@ -226,6 +227,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                 binfileio.writebinfile(f'{PC_LOCATION}/{requestHash}/{iPeriod}/{hex(iPeriod)[2:]}_{hex(j)[2:]}', acaResponse)
             binfileio.writebinfile(f'{PC_LOCATION}/{requestHash}/{iPeriod}/{hex(iPeriod)[2:]}.info', encoder.encodeRaEeCertInfoSpdu(iPeriod,requestHash))   
             utils.zip_files(f'{PC_LOCATION}/{requestHash}/{iPeriod}', f'{PC_LOCATION}/{requestHash}/{requestHash}_{hex(iPeriod)[2:]}.zip')
+            shutil.rmtree(f'{PC_LOCATION}/{requestHash}/{iPeriod}')
             utils.updateEeracertreq(reqhash=reqhash, i=iMax, lci=lci)
     return Response(
                 content=utils.getpc(PC_LOCATION,requestHash,iPeriod),
