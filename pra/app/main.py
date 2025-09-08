@@ -53,7 +53,7 @@ encoder = V2XASN1Encoder()
 app = FastAPI(root_path="/v1")
 pool = redis.ConnectionPool(host='localhost', port=6379, db=0, decode_responses=True)
 r = redis.Redis(connection_pool=pool)
-g_jMax = 1
+g_jMax = 20
 praCert = None
 laCert = None
 praCertId=None
@@ -173,7 +173,6 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
         async with httpx.AsyncClient() as client:
             
             la_url = f"http://{LA_HOST}/v1/lv"
-            # print('------- sending: ',encoded_req.hex())
             response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
@@ -183,7 +182,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
             print('----decoded signed resp returened from la:')
             
             decodedSignedData = decoder.decodeSPDU('V2XSecData',signeddata)
-            pprint(decodedSignedData)
+            # pprint(decodedSignedData)
             scmspdu = decoder.decodeV2XSecDataSign(decodedSignedData)
             laPraLinkageValueResponse = scmspdu['content'][1][1]
             iMax = laPraLinkageValueResponse['iMax']
@@ -216,8 +215,8 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
                 data = resp.content
                 decoded_bytes = decoder.decodeSPDU("AcaRaCertResponseSpdu",data)
-                print('receiving pca resp:::')
-                pprint(decoded_bytes)
+                # print('receiving pca resp:::')
+                # pprint(decoded_bytes)
                 scmspdu = decoder.decodeSPDU('ScmsPdu', decoded_bytes['content'][1]['tbsData']['payload']['data']['content'][1])
                 
                 acaResponse = encoder.encodeSPDU("AcaResponse",scmspdu['content'][1][1]['acaResponse'])

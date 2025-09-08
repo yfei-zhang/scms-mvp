@@ -1,5 +1,4 @@
 import os
-import pprint
 from fastapi import Body, FastAPI, File, Form, Request, Response
 import sys
 from pathlib import Path
@@ -79,20 +78,13 @@ async def linkageValue(
 ):
     if laCertId is None or praCertid is None or pcaCertid is None or LA_ID is None or PRA_ENC_PUB is None or PRA_ENC_PRI is None or PRA_SIGN_PUB is None or PRA_SIGN_PRI is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or LA_ENC_PUB is None or LA_ENC_PRI is None or LA_SIGN_PUB is None or LA_SIGN_PRI is None:
         raise ValueError("environment variable must be set and not None.")
-    print('----receiving:')
-    #debug
 
     v2xd = decoder.decodeSPDU("PraLaIndividualLinkageValueRequestSpdu",data)
-    # v2xd_enckey = v2xd['content'][1]['recipients'][0][1]['encKey'][1]
-    # pprint.pprint(v2xd)
-    # print('la recived decrypted debug: v-t-c:', (v2xd_enckey['v'][1]+v2xd_enckey['t']+v2xd_enckey['c']).hex())
-    #debug
+
     decoded = decoder.decodeEncData(la_enc_pri_bytes, v2xd['content'][1])
     decodedSignedV2XSecData = decoder.decodeSPDU('V2XSecData',decoded)
-    pprint.pprint(decodedSignedV2XSecData)
     tbs = decoder.decodeV2XSecDataSign(decodedSignedV2XSecData)
     individualLVRequest = tbs['content'][1][1][1]
-    print('la use cert sign pri:',la_sign_pri_bytes.hex())
     response = encoder.build_la_pra_linkage_value_response_spdu(signCert=laCert,
                                                                 signCertId=laCertId,
                                                                 recipientCertId=praCertid,
