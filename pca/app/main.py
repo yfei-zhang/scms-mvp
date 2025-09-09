@@ -72,11 +72,12 @@ def init():
     pcaid=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", pcacert))))
 
 @app.post("/raAcaCertRequest")
-async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
+def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
 
     if pcaid is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or PCA_SIGN_PRI_BIN is None or PCA_SIGN_PUB_BIN is None or PCA_ENC_PRI_BIN is None:
         return Response(status_code=500, content=b"PCA environment variable must be set and not None.")
-    v2xsecdata = decoder.decodeSPDU("V2XSecData",data)
+    v2xsecdata = decoder.decodeSPDU("RaAcaCertRequestSpdu",data)
+    # pprint(v2xsecdata)
     SignedCertificateRequest = decoder.decodeSPDU("SignedCertificateRequest",v2xsecdata["content"][1])
     
     raAcaCertRequest = SignedCertificateRequest["tbsRequest"]["content"][1][1]
@@ -89,7 +90,8 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
     B = utils.decompress_public_key(utils.getCompressedKeyWithPrefix(tbsCert['verifyKeyIndicator'][1][1]))
     # Q = utils.decompress_public_key(tbsCert['encryptionKey']['publicKey'][1])
     reqhash = bytes.fromhex(utils.sm3Hash(bytearray(data),8))
-    eecodeRaEeCertAckSpdu = encoder.build_aca_ra_cert_response_spdu(issuerId=pcaid,
+    eecodeRaEeCertAckSpdu = encoder.build_aca_ra_cert_response_spdu(tbscert=tbsCert, 
+                                                                    issuerId=pcaid,
                                                                     recipientcertId=pbkid,
                                                                     reqHash=reqhash,
                                                                     B_ij=(B[:32],B[32:]),
@@ -102,11 +104,11 @@ async def request_cert_generation(data: bytes = Body(..., media_type="applicatio
                                                                     encPri= PCA_ENC_PRI_BIN)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
 
-@app.get("/enckey")
-async def getEncKey()-> Response:
-    if PCA_ENC_PUB is None:
-        return Response(status_code=500, content=b"PCA_ENC_PUB is not set")
-    return Response(content=bytes.fromhex(PCA_ENC_PUB), media_type="application/octet-stream")
+# @app.get("/enckey")
+# async def getEncKey()-> Response:
+#     if PCA_ENC_PUB is None:
+#         return Response(status_code=500, content=b"PCA_ENC_PUB is not set")
+#     return Response(content=bytes.fromhex(PCA_ENC_PUB), media_type="application/octet-stream")
  
 
 init()

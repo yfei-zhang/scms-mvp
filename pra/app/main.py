@@ -86,7 +86,7 @@ def init():
 
 
 @app.post("/reqCertGeneration")
-async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
+def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
 
     
     decoded = decoder.decodeEeRaCertReqSpdu(data)
@@ -113,7 +113,7 @@ def getCTL():
                     (PCA_HOST, PCA_SIGN_PRI_BIN, PCA_SIGN_PUB_BIN, PCA_ENC_PUB_BIN)]
         encodedCTL = encoder.encodeCTL(keysList)
         ctl = base64.urlsafe_b64encode(encodedCTL)
-        with httpx.Client(verify=False,timeout=60) as client:
+        with httpx.Client(verify=False) as client:
             la_url = f"{PRA_SIGN_PROXY}"
             
             response = client.post(la_url, content= ctl, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
@@ -127,7 +127,7 @@ def getCTL():
     )
 
 @app.get("/retrieveCerts/requestHash/{requestHash}/iPeriod/{iPeriod}")
-async def retrieve_certs(requestHash: str, iPeriod: int):
+def retrieve_certs(requestHash: str, iPeriod: int):
     result = utils.getEeracertreq(requestHash)
     if not result:
         return Response(status_code=414)
@@ -170,16 +170,15 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                                                             recipientPub=LA_ENC_PUB_BIN
         )
 
-        async with httpx.AsyncClient() as client:
+        with httpx.Client() as client:
             
             la_url = f"http://{LA_HOST}/v1/lv"
-            response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
+            response = client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
             data = response.content
             encdeddata = decoder.decodeSPDU('V2XSecData',data)
             signeddata = decoder.decodeEncData(PRA_ENC_PRI_BIN,encdeddata['content'][1])
-            print('----decoded signed resp returened from la:')
             
             decodedSignedData = decoder.decodeSPDU('V2XSecData',signeddata)
             # pprint(decodedSignedData)
@@ -199,8 +198,43 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                     utils.add_lv(lci, EncryptedIndividualLV, i,j )
             pca_url =  f"http://{PCA_HOST}/v1/raAcaCertRequest"
             for j in range(jMax):
-                
-                req = encoder.build_ra_aca_cert_request_spdu(encrypted_individual_lv=values[0][j],
+                tbs_cert = {
+                    "id": ('linkageData',
+                        {
+                                'iCert':iPeriod,
+                                'linkage-value':b'\x00\x00\x00\x00\x00\x00\x00\x00\x00', 
+                                # 'group-linkage-value': {}
+                            }
+                        ),  # CertificateId示例
+                    "cracaId": b"\x00\x00\x00",  # HashedId3示例
+                    "crlSeries": 0,
+                    "appPermissions": [ {'aid': 3616},
+                                        {'aid': 111},
+                                        {'aid': 112},
+                                        {'aid': 113},
+                                        {'aid': 114},
+                                        {'aid': 3617},
+                                        {'aid': 3624},
+                                        {'aid': 3629} ],
+                    # "certRequestPermissions": [],
+                    # "certIssuePermissions": [],
+                    # "encryptionKey": {
+                    #     "supportedSymmAlg": "sm4Ccm",
+                    #     "publicKey": (
+                    #         "ecencSm2",utils.compress_public_key(bytes.fromhex(B))
+                    #     ),
+                    # },
+                    'region': ('identifiedRegion', [('countryOnly', 156)]),
+                    "validityPeriod": {
+                        "start": utils.generateTimeStamp(i),  # 使用utils函数获取有效期开始时间
+                        "duration": ("hours", 24 * 7),  # 1天
+                    },
+                    "verifyKeyIndicator": (
+                        "verificationKey",
+                    ( 'ecsigSm2', ('compressed-y-0',b'\x00'*32),  # 压缩公钥示例
+                    ))
+                }
+                req = encoder.build_ra_aca_cert_request_spdu(tbs_cert, encrypted_individual_lv=values[0][j],
                                                              signCert=praCert,
                                                              signCertId=praCertId,
                                                              signPriv=PRA_SIGN_PRI_BIN,
@@ -210,7 +244,7 @@ async def retrieve_certs(requestHash: str, iPeriod: int):
                                                               ke= bytes.fromhex(ke),
                                                               A= bytes.fromhex(a),
                                                               P= bytes.fromhex(p))
-                resp = await client.post(pca_url, content= req, headers={"Content-Type": "application/octet-stream"},timeout=60.0)
+                resp = client.post(pca_url, content= req, headers={"Content-Type": "application/octet-stream"},timeout=60.0)
                 if resp.status_code != 200:
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
                 data = resp.content
