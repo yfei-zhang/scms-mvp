@@ -95,21 +95,14 @@ def request_cert_generation(data: bytes = Body(..., media_type="application/octe
                                                                     recipientcertId=pbkid,
                                                                     reqHash=reqhash,
                                                                     B_ij=(B[:32],B[32:]),
-                                                                    caid=tbsCert['id'],
                                                                     lv=linkageInfo,
                                                                     signCert = pcacert,
                                                                     signCertId = pcaid,
                                                                     signPriv = PCA_SIGN_PRI_BIN,
+                                                                    signPub=PCA_SIGN_PUB_BIN,
                                                                     certEncKey=certEncKey,
                                                                     encPri= PCA_ENC_PRI_BIN)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
-
-# @app.get("/enckey")
-# async def getEncKey()-> Response:
-#     if PCA_ENC_PUB is None:
-#         return Response(status_code=500, content=b"PCA_ENC_PUB is not set")
-#     return Response(content=bytes.fromhex(PCA_ENC_PUB), media_type="application/octet-stream")
- 
 
 init()
 

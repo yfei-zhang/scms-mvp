@@ -25,6 +25,7 @@ pca_enc_pub_bytes = bytes.fromhex(PCA_ENC_PUB)
 la_enc_pub_bytes = bytes.fromhex(LA_ENC_PUB)
 la_enc_pri_bytes = bytes.fromhex(LA_ENC_PRI)
 la_sign_pri_bytes = bytes.fromhex(LA_SIGN_PRI)
+la_sign_pub_bytes = bytes.fromhex(LA_SIGN_PUB)
 pra_enc_pub_bytes = bytes.fromhex(PRA_ENC_PUB)
 LA_HOST = os.getenv("LA.HOST")
 PRA_HOST = os.getenv("PRA.HOST")
@@ -96,6 +97,7 @@ async def linkageValue(
                                                                 numberOfFreshInd=individualLVRequest['numberOfFreshInd'],
                                                                 continuationsInd=individualLVRequest['continuationsInd'],
                                                                 signPri=la_sign_pri_bytes,
+                                                                signPub = la_sign_pub_bytes,
                                                                 pcaEnc=pca_enc_pub_bytes,
                                                                 encPub=la_enc_pub_bytes,
                                                                 encPriv=la_enc_pri_bytes,

@@ -99,7 +99,7 @@ def request_cert_generation(data: bytes = Body(..., media_type="application/octe
     
     reqHash = utils.sm3Hash(bytearray(data),8)
     utils.addEeracertreq(reqHash, ks, ke, a, p)
-    eecodeRaEeCertAckSpdu = encoder.encodeRaEeCertAckSpdu(praCert, praCertId, bytes.fromhex(reqHash), PRA_SIGN_PRI_BIN)
+    eecodeRaEeCertAckSpdu = encoder.encodeRaEeCertAckSpdu(praCert, praCertId, bytes.fromhex(reqHash), PRA_SIGN_PRI_BIN, PRA_SIGN_PUB_BIN)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
 
 @app.get("/retrieveConfig")
@@ -159,6 +159,7 @@ def retrieve_certs(requestHash: str, iPeriod: int):
         encoded_req = encoder.build_pra_la_individual_request(signCert=praCert,
                                                               signCertId=praCertId,
                                                               signPriv=PRA_SIGN_PRI_BIN,
+                                                              signPub=PRA_SIGN_PUB_BIN,
                                                               recipientCertId=laCertId,
                                                               iMin=iPeriod,
                                                               iMax=iPeriod,
@@ -238,6 +239,7 @@ def retrieve_certs(requestHash: str, iPeriod: int):
                                                              signCert=praCert,
                                                              signCertId=praCertId,
                                                              signPriv=PRA_SIGN_PRI_BIN,
+                                                             signPub=PRA_SIGN_PUB_BIN,
                                                               i= iPeriod,
                                                               j= j,
                                                               ks= bytes.fromhex(ks),
