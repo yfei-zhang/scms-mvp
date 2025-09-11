@@ -86,7 +86,7 @@ def init():
 
 
 @app.post("/reqCertGeneration")
-def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
+async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
 
     
     decoded = decoder.decodeEeRaCertReqSpdu(data)
@@ -127,7 +127,7 @@ def getCTL():
     )
 
 @app.get("/retrieveCerts/requestHash/{requestHash}/iPeriod/{iPeriod}")
-def retrieve_certs(requestHash: str, iPeriod: int):
+async def retrieve_certs(requestHash: str, iPeriod: int):
     result = utils.getEeracertreq(requestHash)
     if not result:
         return Response(status_code=414)
@@ -170,11 +170,10 @@ def retrieve_certs(requestHash: str, iPeriod: int):
                                                              continuationsInd=continuationsInd,
                                                             recipientPub=LA_ENC_PUB_BIN
         )
-
-        with httpx.Client() as client:
+        async with httpx.AsyncClient() as client:
             
             la_url = f"http://{LA_HOST}/v1/lv"
-            response = client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
+            response = await client.post(la_url, content= encoded_req, headers={"Content-Type": "application/octet-stream"},timeout=30.0)
             if response.status_code != 200:
                 raise Exception(f"Error retrieving lv: {response.status_code} - {response.text}")
             data = response.content
@@ -246,7 +245,7 @@ def retrieve_certs(requestHash: str, iPeriod: int):
                                                               ke= bytes.fromhex(ke),
                                                               A= bytes.fromhex(a),
                                                               P= bytes.fromhex(p))
-                resp = client.post(pca_url, content= req, headers={"Content-Type": "application/octet-stream"},timeout=60.0)
+                resp = await client.post(pca_url, params={"j":j}, content= req, headers={"Content-Type": "application/octet-stream"},timeout=60.0)
                 if resp.status_code != 200:
                     raise Exception(f"Error retrieving raAcaCertRequest: {resp.status_code} - {resp.text}")
                 data = resp.content

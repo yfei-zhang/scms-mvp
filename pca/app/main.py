@@ -72,7 +72,7 @@ def init():
     pcaid=bytes.fromhex(utils.sm3Hash(bytearray(encoder.encodeSPDU("Certificate", pcacert))))
 
 @app.post("/raAcaCertRequest")
-def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream")) -> Response:
+async def request_cert_generation(data: bytes = Body(..., media_type="application/octet-stream"),j:int=0) -> Response:
 
     if pcaid is None or PCA_ENC_PUB is None or PCA_ENC_PRI is None or PCA_SIGN_PUB is None or PCA_SIGN_PRI is None or PCA_SIGN_PRI_BIN is None or PCA_SIGN_PUB_BIN is None or PCA_ENC_PRI_BIN is None:
         return Response(status_code=500, content=b"PCA environment variable must be set and not None.")
@@ -101,7 +101,7 @@ def request_cert_generation(data: bytes = Body(..., media_type="application/octe
                                                                     signPriv = PCA_SIGN_PRI_BIN,
                                                                     signPub=PCA_SIGN_PUB_BIN,
                                                                     certEncKey=certEncKey,
-                                                                    encPri= PCA_ENC_PRI_BIN)
+                                                                    encPri= PCA_ENC_PRI_BIN,j=j)
     return Response(content=eecodeRaEeCertAckSpdu, media_type="application/octet-stream")
 
 init()
